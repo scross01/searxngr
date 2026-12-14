@@ -28,12 +28,11 @@ integration-down: ## Stop the compose SearXNG server
 	docker compose --profile integration -f docker/docker-compose.yml down
 
 clean: ## Remove build artifacts and caches
-	uv clean
 	rm -rf dist build .pytest_cache tests/__pycache__ tests/integration/__pycache__ searxngr/__pycache__
 
 fmt: ## Format code and docs
 	uv run ruff format searxngr/ tests/
-	uv run mdformat --wrap 80 *.md
+	uvx --from mdformat mdformat --wrap 80 *.md
 
 lint: ## Run ruff lint (flake8-equivalent rules; gates)
 	uv run ruff check searxngr tests

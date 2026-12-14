@@ -3,8 +3,8 @@
 Contributions are welcome and are accepted through GitHub pull requests: fork
 the repository, create a feature branch, and open a pull request against `main`.
 Continuous integration runs the offline test suite and a package build on every
-pull request (Python 3.11, 3.12, 3.14, and 3.15), so keep the suite green before
-requesting a review.
+pull request (Python 3.11, 3.12, 3.13, 3.14, and 3.15), so keep the suite green
+before requesting a review.
 
 ## Development setup
 
@@ -80,6 +80,7 @@ SEARXNG_URL=http://127.0.0.1:8080 make test-live
 ```shell
 make lint               # ruff (flake8-equivalent rules, import sorting,
                         # pyupgrade, and PLR1722)
+make fmt                # ruff format for Python; mdformat via uvx for *.md
 ```
 
 The project follows PEP 8 with a 120-character line limit (configured in

@@ -1,0 +1,30 @@
+# Keep the integration image build context minimal and reproducible.
+.git/
+.venv/
+dist/
+build/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+
+# Local agent/tool state and planning documents are not package inputs.
+.agents/
+.commandcode/
+.crush/
+.freebuff/
+.hermes/
+.kilo/
+.local/
+.roo/
+.vscode/
+plans/
+skills-lock.json
+telemetry-id
+
+# Runtime/local configuration and logs are supplied via compose volumes,
+# never baked into the image.
+config/
+.docker/
+*.log
