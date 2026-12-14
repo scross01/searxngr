@@ -11,6 +11,11 @@
 - Shared terminal state now keeps debug toggles live across the CLI,
   interactive prompt, and formatter; URL/config/startup diagnostics route to
   stderr, and `--nocolor` applies to both result and error output.
+- Negative result/content counts and non-finite/non-positive timeouts are
+  rejected; time-range aliases use one shared normalization path.
+- Invalid `config.ini` domain values fall back to defaults with stderr
+  warnings, and passive config loading no longer launches the setup wizard
+  when an existing file is missing the `[searxngr]` section.
 
 ## 0.9.1
 

@@ -70,7 +70,8 @@ Handles all configuration aspects:
 - First-time setup wizard
 - Environment variable integration
 - Default value management
-- Configuration validation
+- Configuration validation and INI domain fallbacks
+- Passive loading reports missing/malformed configuration as load errors instead of launching setup; `--config` remains the explicit create/edit path
 
 ### 4. Engine Management (`engines.py`)
 

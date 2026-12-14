@@ -11,8 +11,8 @@ from .console import terminal
 from .constants import (
     SAFE_SEARCH_OPTIONS,
     TIME_RANGE_OPTIONS,
-    TIME_RANGE_SHORT_OPTIONS,
     console,
+    normalize_time_range,
 )
 from .formatter import print_results
 from .session import SearchSession
@@ -168,20 +168,15 @@ def interactive_loop(
             continue
         elif new_query.strip() == "t" or new_query.strip().startswith("t "):
             time_range = new_query[2:].strip()
-            if time_range not in TIME_RANGE_OPTIONS and time_range not in TIME_RANGE_SHORT_OPTIONS:
+            normalized_time_range = normalize_time_range(time_range)
+            if normalized_time_range is None:
                 terminal.error.print(
                     f"[red]Error:[/red] Invalid time range '{time_range}'. Use one of: {', '.join(TIME_RANGE_OPTIONS)}"
                 )
                 continue
-            else:
-                if time_range in TIME_RANGE_SHORT_OPTIONS:
-                    args.time_range = (
-                        time_range.replace("y", "year").replace("m", "month").replace("w", "week").replace("d", "day")
-                    )
-                else:
-                    args.time_range = time_range
-                session.reset()
-                break
+            args.time_range = normalized_time_range
+            session.reset()
+            break
         elif new_query.strip() == "F" or new_query.strip().startswith("F "):
             safe_search_filter = new_query[2:].strip()
             if safe_search_filter not in SAFE_SEARCH_OPTIONS:

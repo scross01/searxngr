@@ -22,9 +22,12 @@ from .constants import (
     SAFE_SEARCH_OPTIONS,
     SEARXNG_CATEGORIES,
     TIME_RANGE_OPTIONS,
-    TIME_RANGE_SHORT_OPTIONS,
     URL_HANDLER,
+    bounded_retry_int,
     console,
+    non_negative_int,
+    normalize_time_range,
+    positive_finite_float,
 )
 from .formatter import print_results
 from .interactive import interactive_loop
@@ -183,14 +186,14 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--timeout",
-        type=float,
+        type=positive_finite_float,
         default=cfg.http_timeout,
         metavar="SECONDS",
         help=f"HTTP request timeout in seconds (default: {cfg.http_timeout})",
     )
     parser.add_argument(
         "--retries",
-        type=int,
+        type=bounded_retry_int,
         choices=range(6),
         default=cfg.retries,
         help="retries per request for transient transport/5xx failures (default: 2)",
@@ -251,7 +254,7 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     parser.add_argument(
         "-n",
         "--num",
-        type=int,
+        type=non_negative_int,
         default=cfg.result_count,
         metavar="N",
         help=f"show N results per page (default: {cfg.result_count}); N=0 uses the servers default per page",
@@ -338,7 +341,7 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     parser.add_argument(
         "-m",
         "--max-content-words",
-        type=int,
+        type=non_negative_int,
         default=cfg.max_content_words,
         metavar="N",
         help=f"maximum number of words to display in result content before truncating (default: {cfg.max_content_words}); N=0 disables truncation",
@@ -365,6 +368,10 @@ def main() -> None:
     terminal.configure(history=[query], no_color=args.nocolor, debug=args.debug)
     if terminal.debug:
         error_console.print(f"Config: {args}")
+
+    if getattr(cfg, "load_error", None) and not args.config and not pre_args.version:
+        error_console.print(f"[red]Error:[/red] {cfg.load_error}")
+        sys.exit(1)
 
     if args.config:
         if not os.path.exists(cfg.config_file):
@@ -427,15 +434,14 @@ def main() -> None:
     if args.news and args.videos:
         error_console.print("[red]Error:[/red] You can only use one of --news or --videos at a time.")
         sys.exit(1)
-    if args.time_range and args.time_range not in set(TIME_RANGE_OPTIONS).union(TIME_RANGE_SHORT_OPTIONS):
-        error_console.print(
-            "[red]Error:[/red] Invalid time range format. Use 'd', 'day', 'w', 'week', 'm', 'month', or 'y', 'year'"
-        )
-        sys.exit(1)
-    if args.time_range in TIME_RANGE_SHORT_OPTIONS:
-        args.time_range = (
-            args.time_range.replace("y", "year").replace("m", "month").replace("w", "week").replace("d", "day")
-        )
+    if args.time_range:
+        normalized_time_range = normalize_time_range(args.time_range)
+        if normalized_time_range is None:
+            error_console.print(
+                "[red]Error:[/red] Invalid time range format. Use 'd', 'day', 'w', 'week', 'm', 'month', or 'y', 'year'"
+            )
+            sys.exit(1)
+        args.time_range = normalized_time_range
     if isinstance(args.categories, list):
         for category in args.categories:
             if not cfg.validate_category(category):

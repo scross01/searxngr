@@ -1,4 +1,5 @@
 import configparser
+import math
 import os
 import platform
 import shlex
@@ -19,6 +20,7 @@ from .constants import (
     MAX_CONTENT_WORDS,
     RESULT_COUNT,
     SAFE_SEARCH,
+    SAFE_SEARCH_OPTIONS,
     SAMPLE_SEARXNG_URL,
     SEARXNG_CATEGORIES,
     SECONDARY_URL_HANDLER,
@@ -44,6 +46,7 @@ class SearxngrConfig:
         else:
             self.config_file = os.path.join(self.config_path, CONFIG_FILE)
 
+        self.load_error: str | None = None
         if not os.path.exists(self.config_file):
             if not skip_config_creation:
                 self.create_config_file()
@@ -218,10 +221,15 @@ class SearxngrConfig:
         parser = configparser.ConfigParser()
 
         if os.path.exists(self.config_file):
-            parser.read(self.config_file)
-            if "searxngr" not in parser:
-                self.create_config_file()
+            try:
                 parser.read(self.config_file)
+            except configparser.Error as exc:
+                self.load_error = f"Could not read configuration file {self.config_file}: {exc}"
+                parser = configparser.ConfigParser()
+            if "searxngr" not in parser:
+                self.load_error = self.load_error or (
+                    f"Configuration file {self.config_file} is missing the [searxngr] section."
+                )
 
         self.searxng_url = self.get_config_str(parser, "searxng_url", None)
         self.searxng_username = self.get_config_str(parser, "searxng_username", None)
@@ -242,3 +250,31 @@ class SearxngrConfig:
         self.no_verify_ssl = self.get_config_bool(parser, "no_verify_ssl", False)
         self.no_color = self.get_config_bool(parser, "no_color", False)
         self.max_content_words = self.get_config_int(parser, "max_content_words", MAX_CONTENT_WORDS)
+
+        if not isinstance(self.result_count, int) or self.result_count < 0:
+            terminal.error.print(
+                f"[yellow]Warning:[/yellow] Invalid result_count in configuration; using default {RESULT_COUNT}."
+            )
+            self.result_count = RESULT_COUNT
+        if not isinstance(self.max_content_words, int) or self.max_content_words < 0:
+            terminal.error.print(
+                f"[yellow]Warning:[/yellow] Invalid max_content_words in configuration; using default {MAX_CONTENT_WORDS}."
+            )
+            self.max_content_words = MAX_CONTENT_WORDS
+        if (
+            not isinstance(self.http_timeout, (int, float))
+            or not math.isfinite(self.http_timeout)
+            or self.http_timeout <= 0
+        ):
+            terminal.error.print(
+                f"[yellow]Warning:[/yellow] Invalid timeout in configuration; using default {HTTP_TIMEOUT}."
+            )
+            self.http_timeout = HTTP_TIMEOUT
+        if not isinstance(self.retries, int) or not 0 <= self.retries <= 5:
+            terminal.error.print("[yellow]Warning:[/yellow] Invalid retries in configuration; using default 2.")
+            self.retries = 2
+        if self.safe_search not in SAFE_SEARCH_OPTIONS:
+            terminal.error.print(
+                f"[yellow]Warning:[/yellow] Invalid safe_search in configuration; using default {SAFE_SEARCH}."
+            )
+            self.safe_search = SAFE_SEARCH

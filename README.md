@@ -214,7 +214,9 @@ all searches; the CLI does not bypass CAPTCHAs or change servers automatically.
 
 Warnings and errors are written to stderr while result tables and JSON remain
 on stdout. Use `--nocolor` or set `NO_COLOR` to disable color in both result and
-diagnostic output.
+diagnostic output. Zero counts remain valid for server-default pages and
+untruncated content; negative counts and invalid timeouts are rejected, while
+invalid `config.ini` values fall back to built-in defaults with a warning.
 
 ```shell
 searxngr --json --retries 2 'search query'

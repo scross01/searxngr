@@ -173,3 +173,48 @@ categories = news general
 
         result = config.get_config_list(parser, "nonexistent", None)
         assert result is None
+
+
+def test_missing_section_does_not_launch_setup(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    original = "[other]\nfoo = bar\n"
+    config_file.write_text(original, encoding="utf-8")
+
+    created = []
+    monkeypatch.setattr(SearxngrConfig, "create_config_file", lambda self: created.append(True))
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert config.load_error is not None
+    assert created == []
+    assert config_file.read_text(encoding="utf-8") == original
+
+
+def test_invalid_config_domains_fall_back_to_defaults(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        """
+[searxngr]
+searxng_url = https://searxng.example.com
+result_count = -1
+max_content_words = -3
+timeout = -2
+retries = 9
+safe_search = bogus
+""",
+        encoding="utf-8",
+    )
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    captured = capsys.readouterr()
+
+    assert config.result_count == 10
+    assert config.max_content_words == 128
+    assert config.http_timeout == 30.0
+    assert config.retries == 2
+    assert config.safe_search == "strict"
+    assert "Warning" in captured.err
+    assert captured.out == ""

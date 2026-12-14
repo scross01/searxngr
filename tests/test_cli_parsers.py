@@ -75,6 +75,7 @@ class TestCreateParser:
         config.safe_search = "moderate"
         config.url_handler = "open"
         config.secondary_url_handler = None
+        config.load_error = None
         return config
 
     def test_create_parser_returns_argparse(self, mock_config):
@@ -162,6 +163,7 @@ class TestMainValidation:
             time_range=None,
             url_handler=None,
             secondary_url_handler=None,
+            load_error=None,
             debug=False,
             retries=2,
             num=10,

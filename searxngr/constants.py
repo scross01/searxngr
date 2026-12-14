@@ -1,3 +1,5 @@
+import argparse
+import math
 import shlex
 import shutil
 from urllib.parse import urlparse
@@ -44,6 +46,7 @@ DEFAULT_EDITOR = {
 
 TIME_RANGE_OPTIONS = ["day", "week", "month", "year"]
 TIME_RANGE_SHORT_OPTIONS = ["d", "w", "m", "y"]
+TIME_RANGE_SHORT_TO_LONG = {"d": "day", "w": "week", "m": "month", "y": "year"}
 
 SEARXNG_CATEGORIES = [
     "general",
@@ -57,6 +60,46 @@ SEARXNG_CATEGORIES = [
     "files",
     "social+media",
 ]
+
+
+def normalize_time_range(value: str) -> str | None:
+    if value in TIME_RANGE_OPTIONS:
+        return value
+    return TIME_RANGE_SHORT_TO_LONG.get(value)
+
+
+def is_valid_safe_search(value: str) -> bool:
+    return value in SAFE_SEARCH_OPTIONS
+
+
+def non_negative_int(value: str) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be zero or a positive integer")
+    return number
+
+
+def positive_finite_float(value: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("must be a number") from exc
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("must be a finite number greater than zero")
+    return number
+
+
+def bounded_retry_int(value: str) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("must be an integer") from exc
+    if not 0 <= number <= 5:
+        raise argparse.ArgumentTypeError("must be between 0 and 5")
+    return number
 
 
 def parse_engine_command(engine_input: str) -> tuple:
