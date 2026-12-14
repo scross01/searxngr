@@ -205,20 +205,31 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A[Application Start] --> B[XDG Config Directory Check]
+    A[Application Start] --> Q{Explicit --config flag?}
+    Q -->|Yes| R{Config File Exists?}
+    R -->|No| S[Interactive setup prompts for URL and writes initial file]
+    S --> X[Exit]
+    R -->|Yes| U[Open config file in editor]
+    U --> X
+    Q -->|No| B[Resolve XDG config path]
     B --> C{Config File Exists?}
-    C -->|No| D[Run Setup Wizard]
-    C -->|Yes| E[Load Configuration]
-    D --> F[Create Config File]
-    F --> E
-    E --> G[Validate Settings]
-    G --> H{Valid Configuration?}
-    H -->|No| I[Show Error & Exit]
-    H -->|Yes| J[Application Ready]
+    C -->|No| D[Use built-in defaults with no URL]
+    C -->|Yes| E[Read and parse INI file]
+    E --> F{Read OK and has searxngr section?}
+    F -->|No| G[Record load error]
+    F -->|Yes| H[Apply file settings]
+    D --> I{Load error or missing URL?}
+    G --> I
+    H --> I
+    I -->|Yes| J[Print error and guidance to stderr, then exit]
+    I -->|No| L[Validate settings and URL]
+    L --> M{Valid?}
+    M -->|No| J
+    M -->|Yes| N[Application Ready]
     
-    style D fill:#ffcdd2
-    style I fill:#ffcdd2
-    style J fill:#c8e6c9
+    style S fill:#c8e6c9
+    style J fill:#ffcdd2
+    style N fill:#c8e6c9
 ```
 
 ## Configuration Architecture
@@ -414,7 +425,7 @@ error messages.
 ### User Experience Error Handling
 
 - **Configuration Errors**: Clear error messages with setup guidance
-- **First-time Setup**: Interactive wizard for initial configuration
+- **First-time Setup**: Interactive wizard available only via explicit `searxngr --config`; normal search startup is passive and reports configuration errors on stderr
 - **Debug Mode**: Verbose error output for troubleshooting
 - **Graceful Degradation**: Continued operation with missing data
 

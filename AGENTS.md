@@ -5,8 +5,10 @@ searches directly from the terminal using
 [SearXNG](https://github.com/searxng/searxng) instances. It offers a rich set of
 features including colorized output, selection of various search engines and
 categories, safe search filtering, time-range filtering, and JSON output for
-scripting. The tool is cross-platform compatible (macOS, Linux, Windows) and
-includes an automatic configuration setup on first run.
+scripting. The tool is cross-platform compatible (macOS, Linux, Windows).
+Normal startup is passive: it reads an existing configuration and reports
+missing or invalid setup on stderr instead of launching a first-run wizard;
+run `searxngr --config` explicitly to create or edit the configuration.
 
 ## Key Technologies
 
@@ -58,9 +60,11 @@ searxngr why is the sky blue
 
 ### Configuration
 
-The configuration file is located at `$XDG_CONFIG_HOME/searxngr/config.ini`. If
-not found, it will be created with a template. On first run, `searxngr` will
-prompt for your SearXNG instance URL.
+The configuration file is located at `$XDG_CONFIG_HOME/searxngr/config.ini`. A
+normal search never creates the file or prompts for a URL: if the URL is unset
+or the file is missing or malformed, `searxngr` reports the problem on stderr
+and exits. Run `searxngr --config` to create the file interactively or open the
+existing file in your configured editor.
 
 Example `config.ini`:
 
