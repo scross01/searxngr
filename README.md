@@ -440,39 +440,24 @@ Usage:
 - Regular number input (1, 2, 3...) opens in default browser
 - `o 1`, `o 2`, `o 3...` opens in secondary browser (Firefox)
 
-### Example for formated text output in the console
+### Example for formatted text output in the console
 
-The follow example shows how to use command line tools to fetch and format the
-url content for console output. This uses
-[github.com/scross01/fetch](https://github.com/scross01/fetch) and glow
-[github.com/charmbracelet/glow](glow)
-
-```shell
-brew install glow
-uv tool install github.com/scross01/fetch
-```
-
-create `fetch-glow.sh` script
-
-```bash
-#!/bin/bash
-fetch "$1" | glow
-```
-
-Make it executable
-
-```shell
-chmod +x fetch-glow.sh
-```
-
-Run `searxngr` with the following
+The following example shows how to read a result page in the terminal instead
+of opening a browser, using
+[github.com/scross01/fetch](https://github.com/scross01/fetch) and
+[glow](https://github.com/charmbracelet/glow). The maintained, versioned
+script is [examples/fetch-glow.sh](examples/fetch-glow.sh); it requires
+`fetch` (`uv tool install github.com/scross01/fetch`) and `glow`
+(`brew install glow`), and is already executable — point searxngr at it with
+`--secondary-url-handler`, then use `o 1`, `o 2`, … in the interactive prompt:
 
 ```shell
 searxngr "my search query" --secondary-url-handler /path/to/fetch-glow.sh
 ```
 
-use `o 1`, `o 2`, `o 3...` to open the result in the console using fetch and
-glow
+The handler is a trusted local command you configure yourself; searxngr only
+passes allowlisted http(s) result URLs to it as argv (it does not fetch URLs
+itself), so review any handler script before running it.
 
 ## Troubleshooting
 
