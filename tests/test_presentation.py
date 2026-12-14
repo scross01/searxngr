@@ -69,6 +69,8 @@ def test_expand_url_is_clickable_hyperlink(monkeypatch):
 
     assert "\x1b]8" in output
     assert url in output
+    # Legacy link styling: bright blue + underline (Rich's default link look).
+    assert "\x1b[4;94m" in output
 
 
 def test_expand_markup_url_stays_literal(monkeypatch):

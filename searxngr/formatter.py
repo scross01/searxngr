@@ -73,7 +73,7 @@ def print_results(
         )
         if expand and url:
             console.print("     ", end="")
-            console.print(Text(url, style=f"link {url}"), highlight=False)
+            console.print(Text(url, style=f"bright_blue underline link {url}"), highlight=False)
         if content:
             for line in content:
                 console.print(f"     {line}", markup=False, highlight=False)
@@ -88,7 +88,7 @@ def print_results(
                 console.print(f"     [cyan dim]{escape(str(resolution or ''))}[/cyan dim] {escape(str(source or ''))}")
             if img_src:
                 console.print("     ", end="")
-                console.print(Text(str(img_src), style=f"link {img_src}"), highlight=False)
+                console.print(Text(str(img_src), style=f"bright_blue underline link {img_src}"), highlight=False)
         if category == "videos":
             author = result.get("author")
             length = result.get("length")
