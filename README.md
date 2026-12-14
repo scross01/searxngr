@@ -33,7 +33,21 @@ brew tap scross01/tools
 brew install searxngr
 ```
 
-### uv
+### PyPI
+
+Run the published release without installing:
+
+```shell
+uvx searxngr
+```
+
+Install it persistently:
+
+```shell
+uv tool install searxngr
+```
+
+### uv from Git
 
 To try it without installing (runs from the repo's default branch; add `@v0.10.0`
 to pin a release tag):
