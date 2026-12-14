@@ -3,13 +3,13 @@
 Contributions are welcome and are accepted through GitHub pull requests: fork
 the repository, create a feature branch, and open a pull request against `main`.
 Continuous integration runs the offline test suite and a package build on every
-pull request (Python 3.10, 3.12, and 3.14), so keep the suite green before
+pull request (Python 3.11, 3.12, 3.14, and 3.15), so keep the suite green before
 requesting a review.
 
 ## Development setup
 
 Requires the [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
-package manager and Python >= 3.10 (see `.python-version`).
+package manager and Python >= 3.11.5 (see `.python-version`).
 
 ```shell
 git clone https://github.com/scross01/searxngr.git

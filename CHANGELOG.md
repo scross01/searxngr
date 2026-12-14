@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.10.0
+
+- searxngr now requires Python 3.11.5 or newer; Python 3.10 reached end of life in
+  October 2026. uv-managed installs are unaffected.
+- Updated locked runtime and development dependencies.
+
 ## 0.9.1
 
 - Fixed invalid `--safe-search` and `--time-range` values printing an error but
