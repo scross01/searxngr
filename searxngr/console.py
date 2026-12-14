@@ -1,7 +1,7 @@
 from getpass import getpass
 from typing import Any
 
-from prompt_toolkit import PromptSession
+from prompt_toolkit import ANSI, PromptSession
 from prompt_toolkit.history import InMemoryHistory
 from rich.console import Console
 
@@ -29,13 +29,19 @@ class InteractiveConsole(Console):
         password: bool = False,
         stream: Any | None = None,
     ) -> str:
+        message: Any = ""
         if prompt:
-            self.print(prompt, markup=markup, emoji=emoji, end="")
+            if password or stream:
+                self.print(prompt, markup=markup, emoji=emoji, end="")
+            else:
+                with self.capture() as capture:
+                    self.print(prompt, markup=markup, emoji=emoji, end="")
+                message = ANSI(capture.get())
+
         if password:
             result = getpass("", stream=stream)
+        elif stream:
+            result = stream.readline()
         else:
-            if stream:
-                result = stream.readline()
-            else:
-                result = self.session.prompt("")
+            result = self.session.prompt(message)
         return result

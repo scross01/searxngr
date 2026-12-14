@@ -2,7 +2,9 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
+from prompt_toolkit.formatted_text import ANSI, to_formatted_text
 
+from searxngr.console import InteractiveConsole
 from searxngr.interactive import run_interactive_loop
 
 RESULTS_WITH_URL = [
@@ -40,6 +42,20 @@ class MockArgs:
 
 class TestInteractive:
     """Test interactive module functionality"""
+
+    def test_console_passes_ansi_prompt_to_session(self):
+        session = MagicMock()
+        session.prompt.return_value = "q"
+        console = InteractiveConsole()
+        console._session = session
+
+        result = console.input("[bold]searxngr[/bold] ")
+
+        assert result == "q"
+        message = session.prompt.call_args.args[0]
+        assert isinstance(message, ANSI)
+        text = "".join(fragment[1] for fragment in to_formatted_text(message))
+        assert "searxngr" in text
 
     def test_run_interactive_loop_quit(self):
         """Test that quit command exits the loop"""

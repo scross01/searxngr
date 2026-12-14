@@ -5,6 +5,10 @@
 - Fixed invalid `--safe-search` and `--time-range` values printing an error but
   exiting successfully; the CLI now exits with status code 1 so scripts can
   detect the invalid input.
+- Fixed the interactive prompt cursor occasionally appearing at the start of
+  the line and overlapping the prompt text; Rich prompt styling is now
+  rendered through prompt_toolkit so cursor placement and history handling
+  stay synchronized.
 
 ## 0.9.0
 
