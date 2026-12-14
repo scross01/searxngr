@@ -218,3 +218,19 @@ safe_search = bogus
     assert config.safe_search == "strict"
     assert "Warning" in captured.err
     assert captured.out == ""
+
+
+def test_setup_probe_client_is_context_managed():
+    with patch("searxngr.config.httpx.Client") as client_cls:
+        enter_client = client_cls.return_value.__enter__.return_value
+        enter_client.get.return_value.json.return_value = {}
+
+        valid, message = SearxngrConfig.validate_searxng_url(
+            SearxngrConfig.__new__(SearxngrConfig),
+            "https://example.com",
+            True,
+        )
+
+    assert valid is True
+    assert message == ""
+    client_cls.return_value.__exit__.assert_called_once()

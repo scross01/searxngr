@@ -136,10 +136,10 @@ class SearxngrConfig:
 
     def validate_searxng_url(self, url: str, verify_ssl: bool) -> tuple[bool, str]:
         try:
-            client = httpx.Client(verify=verify_ssl, timeout=10)
-            response = client.get(f"{url.rstrip('/')}/search?q=test&format=json")
-            response.raise_for_status()
-            response.json()
+            with httpx.Client(verify=verify_ssl, timeout=10) as client:
+                response = client.get(f"{url.rstrip('/')}/search?q=test&format=json")
+                response.raise_for_status()
+                response.json()
             return (True, "")
         except httpx.ConnectError as ce:
             return (False, f"Could not connect to {url}. {ce}")

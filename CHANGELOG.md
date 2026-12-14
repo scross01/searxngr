@@ -20,6 +20,9 @@
   rendered literally, URL-expansion redraws keep the selected content limit,
   narrow/optional fields are guarded, and clipboard backend failures are
   reported without ending the interactive session.
+- Search and setup-probe HTTP clients have explicit close/context-manager
+  lifecycle handling; the CLI registers process-exit cleanup without changing
+  retry, request-count, or interactive session behavior.
 
 ## 0.9.1
 

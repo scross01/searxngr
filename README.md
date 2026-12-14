@@ -18,7 +18,7 @@ various search categories and advanced filtering options.
 - 👷 **Safe search filtering** (none, moderate, strict)
 - 📅 **Time-range filtering** (day, week, month, year)
 - 👨‍💻 **JSON output** option for scripting
-- 🤖 **Automatic configuration** with first-time setup
+- ⚙️ **Guided configuration** with explicit `--config` setup; normal startup is passive
 - 🐧 **Cross-platform** support (macOS, Linux, Windows)
 
 ## Installation
@@ -138,15 +138,15 @@ searxng_url = https://searxng.example.com
 ### Configuration options
 
 - `searxng_url` - set the URL of your SearXNG instance.
-- `searxng_user` - username for basic auth. Optional
+- `searxng_username` - username for basic auth. Optional
 - `searxng_password` - password for basic auth. Optional
-- `results_per_page` - the number results to output per page on the terminal.
+- `result_count` - the number of results to output per page on the terminal.
   Default is `10`.
 - `categories` - the categories to use for the search. Options include `news`,
   `videos`, `images`, `music`, `map`, `science`, `it`, `files`, `social+media`.
   Uses `general` search if not set.
 - `safe_search` - set the safe search level to `none`, `moderate`, or `strict`.
-  Uses server default if not set.
+  Defaults to `strict` and is sent with search requests.
 - `engines` - use the specified engines for the search. Uses server default if
   not set.
 - `expand` - show the result URL in the results list. Default is `false`.
@@ -303,7 +303,7 @@ options:
                         music)
   -N, --news            show results from news section. (same as --categories
                         news)
-  -S, --social          show results from videos section. (same as
+  -S, --social          show results from social media section. (same as
                         --categories social+media)
   -V, --videos          show results from videos section. (same as
                         --categories videos)

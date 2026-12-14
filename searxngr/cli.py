@@ -1,4 +1,5 @@
 import argparse
+import atexit
 import json
 import os
 import platform
@@ -330,7 +331,7 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
         "-S",
         "--social",
         action="store_true",
-        help="show results from videos section. (same as --categories social+media)",
+        help=("show results from social media section. (same as --categories social+media)"),
     )
     parser.add_argument(
         "-V",
@@ -497,6 +498,7 @@ def main() -> None:
         timeout=args.timeout,
         retries=args.retries,
     )
+    atexit.register(searxng.close)
 
     if args.list_engines:
         try:

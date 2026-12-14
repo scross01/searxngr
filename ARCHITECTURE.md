@@ -61,13 +61,14 @@ Abstracts all communication with SearXNG instances:
   - `SearXNGHTTPError` - HTTP error responses
   - `SearXNGJSONError` - JSON decode errors
   - `SearXNGEngineError` - search-engine failures
+- `SearXNGClient` owns its `httpx.Client` and provides idempotent `close()` plus context-manager cleanup. The CLI registers process-exit cleanup for the long-lived search client, while one-off setup probes use context-managed `httpx.Client` instances; interactive pages reuse the same search client until session exit.
 
 ### 3. Configuration Management (`searxngr/config.py`)
 
 Handles all configuration aspects:
 
 - XDG-compliant configuration file management
-- First-time setup wizard
+- Explicit first-time setup wizard via `--config`; normal search startup is passive
 - Environment variable integration
 - Default value management
 - Configuration validation and INI domain fallbacks
@@ -334,19 +335,17 @@ brought across and what was deliberately not.
 
 ### Fork tracking status
 
-| Fork | Status | |---|---| |
-[wawow830/searxngr](https://github.com/wawow830/searxngr) | **Merged** —
-reliability work incorporated in 0.9.0 (cherry-picks `f905838`, `9e9879e`,
-`d14707e`); `--fallback-engines` excluded; re-check before future merges | |
-n4s5ti/searxngr | Nothing to merge — stale May 2026 snapshot, 0 commits ahead |
-| noahbenjamin1994/searxngr | Nothing to merge — earlier work already in
-upstream `main` |
+| Fork | Status |
+|---|---|
+| [wawow830/searxngr](https://github.com/wawow830/searxngr) | **Merged** — reliability work incorporated in 0.9.0 (cherry-picks `f905838`, `9e9879e`, `d14707e`); `--fallback-engines` excluded; re-check before future merges |
+| n4s5ti/searxngr | Nothing to merge — stale May 2026 snapshot, 0 commits ahead |
+| noahbenjamin1994/searxngr | Nothing to merge — earlier work already in upstream `main` |
 
 ## External Dependencies
 
 ### Core Runtime Dependencies
 
-- **`httpx`**: Async HTTP client for SearXNG communication
+- **`httpx`**: Synchronous HTTP client (`httpx.Client`) for SearXNG communication
 - **`rich`**: Terminal formatting and rich text display
 - **`prompt-toolkit`**: Interactive console features and command history
 - **`beautifulsoup4`**: HTML parsing for engine extraction

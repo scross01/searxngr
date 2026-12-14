@@ -85,6 +85,34 @@ def test_transport_failure_is_a_client_error():
             SearXNGClient("https://example.com").search("query")
 
 
+def test_search_client_close_is_idempotent_and_context_managed():
+    with patch("searxngr.client.httpx.Client") as http_client:
+        mock_http = http_client.return_value
+        client = SearXNGClient("https://example.com")
+
+        with client:
+            pass
+
+        mock_http.close.assert_called_once()
+        client.close()
+        mock_http.close.assert_called_once()
+
+
+def test_cli_registers_search_client_close():
+    with (
+        patch("sys.argv", ["searxngr", "--np", "query"]),
+        patch("searxngr.cli.SearXNGClient") as client_cls,
+        patch("searxngr.cli.print_results"),
+        patch("searxngr.cli.atexit.register") as register,
+    ):
+        client_cls.return_value.search.return_value = [{"url": "https://example.com"}]
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+
+    register.assert_called_once_with(client_cls.return_value.close)
+
+
 def run_cli(arguments, pages):
     """Return the mocked client after a successful noninteractive invocation."""
     with (

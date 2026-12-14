@@ -91,6 +91,20 @@ class SearXNGClient:
             del self.client.headers["User-Agent"]
             del self.default_headers["User-Agent"]
 
+        self._closed = False
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        self.client.close()
+
+    def __enter__(self) -> "SearXNGClient":
+        return self
+
+    def __exit__(self, exc_type, exc, traceback) -> None:
+        self.close()
+
     def _request(self, method: str, path: str, headers: dict[str, str] | None = None, **kwargs) -> httpx.Response:
         headers = {**self.default_headers, **(headers or {})}
         for attempt in range(self.retries + 1):
