@@ -16,6 +16,10 @@
 - Invalid `config.ini` domain values fall back to defaults with stderr
   warnings, and passive config loading no longer launches the setup wizard
   when an existing file is missing the `[searxngr]` section.
+- Result rendering no longer mutates stored engine lists, remote markup is
+  rendered literally, URL-expansion redraws keep the selected content limit,
+  narrow/optional fields are guarded, and clipboard backend failures are
+  reported without ending the interactive session.
 
 ## 0.9.1
 

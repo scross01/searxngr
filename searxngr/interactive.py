@@ -100,7 +100,10 @@ def interactive_loop(
                 result = results[int(index) - 1]
                 url = result.get("url")
                 if url:
-                    pyperclip.copy(url)
+                    try:
+                        pyperclip.copy(url)
+                    except pyperclip.PyperclipException as exc:
+                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {exc}")
                 else:
                     terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             else:
@@ -125,9 +128,12 @@ def interactive_loop(
                     content = html2text(content_raw).strip() if content_raw else ""
 
                 if content:
-                    pyperclip.copy(content)
+                    try:
+                        pyperclip.copy(content)
+                    except pyperclip.PyperclipException as exc:
+                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {exc}")
                 else:
-                    console.print("No content found for the selected result.")
+                    terminal.error.print("No content found for the selected result.")
             else:
                 terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
@@ -267,7 +273,13 @@ def interactive_loop(
             break
         elif new_query.strip() == "x":
             args.expand = not args.expand
-            print_results(results, count=session.display_count, start_at=start_at, expand=args.expand)
+            print_results(
+                results,
+                count=session.display_count,
+                start_at=start_at,
+                expand=args.expand,
+                max_content_words=args.max_content_words,
+            )
             continue
         elif new_query.strip() == "s":
             console.print(

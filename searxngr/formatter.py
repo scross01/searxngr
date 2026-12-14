@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from babel.dates import format_date
 from dateutil.parser import parse
 from html2text import html2text
+from rich.markup import escape
 
 from .console import terminal
 from .constants import MAX_CONTENT_WORDS, console
@@ -20,58 +21,60 @@ def print_results(
 ) -> None:
     console.print()
     for i, result in enumerate(results[start_at : (start_at + count)], start=start_at + 1):
-        title = result.get("title", "No title")
-        title = textwrap.shorten(title, width=70, placeholder="...")
+        raw_title = result.get("title") or "No title"
+        title = escape(textwrap.shorten(str(raw_title), width=70, placeholder="..."))
 
-        url = result.get("url", "")
+        url = result.get("url") or ""
+        if not isinstance(url, str):
+            url = ""
         domain = ""
         if url:
             parsed_url = urlparse(url)
-            domain = parsed_url.netloc
+            domain = escape(parsed_url.netloc)
 
-        engine = result.get("engine", None)
-        template = result.get("template", None)
-        category = result.get("category", None)
+        engine = result.get("engine") or ""
+        template = result.get("template") or ""
+        category = result.get("category") or ""
 
-        content = result.get("content", "")
+        content = result.get("content") or ""
+        if not isinstance(content, str):
+            content = str(content)
         content_text = html2text(content).strip() if content else ""
         content_words = content_text.split(" ") if content_text else []
         content = None
         if max_content_words == 0:
-            # Disable truncation
             content = " ".join(content_words)
         elif len(content_words) > max_content_words:
             content = " ".join(content_words[:max_content_words]) + " ..."
         else:
             content = " ".join(content_words)
-        # Get terminal width for wrapping, use fallback if not available
+
         try:
             terminal_width = os.get_terminal_size().columns
-            wrap_width = terminal_width - 5
+            wrap_width = max(1, terminal_width - 5)
         except OSError:
-            # Fallback to a reasonable default if terminal size can't be determined
             wrap_width = 80
         content = textwrap.wrap(content, width=wrap_width)
 
         published_date = None
         if result.get("publishedDate"):
             try:
-                date_str = result["publishedDate"].strip()
+                date_str = str(result["publishedDate"]).strip()
                 if date_str:
                     parsed_date = parse(date_str)
                     published_date = format_date(parsed_date)
             except Exception as e:
                 if terminal.debug:
-                    console.print(f"[dim]Error parsing date: {e}[/dim]")
+                    console.print(f"[dim]Error parsing date: {escape(str(e))}[/dim]")
 
         console.print(
             f" [cyan]{i:>2}.[/cyan] [bold green]{title}[/bold green] [yellow]\\[{domain}][/yellow]",
         )
-        if expand:
-            console.print(f"     [link={url}]{url}[/link]")
+        if expand and url:
+            console.print(f"     {url}", markup=False, highlight=False)
         if content:
             for line in content:
-                console.print(f"     {line}", highlight=False)
+                console.print(f"     {line}", markup=False, highlight=False)
 
         if category == "news" and published_date:
             console.print(f"     [cyan dim]{published_date}[/cyan dim]", highlight=False)
@@ -80,40 +83,40 @@ def print_results(
             resolution = result.get("resolution")
             img_src = result.get("img_src")
             if source or resolution:
-                console.print(
-                    f"     [cyan dim]{resolution if resolution else ''}[/cyan dim] {source if source else ''}"
-                )
-            console.print(f"     [link={img_src}]{img_src}[/link]", highlight=False)
+                console.print(f"     [cyan dim]{escape(str(resolution or ''))}[/cyan dim] {escape(str(source or ''))}")
+            if img_src:
+                console.print(f"     {img_src}", markup=False, highlight=False)
         if category == "videos":
             author = result.get("author")
             length = result.get("length")
             if isinstance(length, float):
                 length = f"{int(length // 60):02}:{int(length % 60):02}"
             if author or length:
-                console.print(f"     [cyan dim]{length if length else ''}[/cyan dim] {author if author else ''}")
+                console.print(f"     [cyan dim]{escape(str(length or ''))}[/cyan dim] {escape(str(author or ''))}")
         if category == "music" and result.get("publishedDate"):
             author = result.get("author")
             length = result.get("length")
             if isinstance(length, float):
                 length = f"{int(length // 60):02}:{int(length % 60):02}"
             if author or length:
-                console.print(f"     [cyan dim]{length if length else ''}[/cyan dim] {author if author else ''}")
+                console.print(f"     [cyan dim]{escape(str(length or ''))}[/cyan dim] {escape(str(author or ''))}")
         if category == "map":
             address = result.get("address")
-            if address:
+            if isinstance(address, dict):
                 house_number = address.get("house_number")
                 road = address.get("road")
                 locality = address.get("locality")
                 postcode = address.get("postcode")
                 country = address.get("country")
                 console.print(
-                    f"     {house_number + ' ' if house_number else ''}{road if road else ''}\n",
-                    f"    {locality if locality else ''}, {postcode if postcode else ''}\n",
-                    f"    {country if country else ''}",
+                    f"     {escape(str(house_number or '')) + ' ' if house_number else ''}{escape(str(road or ''))}\n",
+                    f"    {escape(str(locality or ''))}, {escape(str(postcode or ''))}\n",
+                    f"    {escape(str(country or ''))}",
+                    highlight=False,
                 )
             longitude = result.get("longitude")
             latitude = result.get("latitude")
-            console.print(f"     [cyan dim]{latitude}, {longitude}[/cyan dim]")
+            console.print(f"     [cyan dim]{escape(str(latitude))}, {escape(str(longitude))}[/cyan dim]")
         if category == "it":
             pass
         if category == "science":
@@ -121,8 +124,8 @@ def print_results(
             publisher = result.get("publisher")
             console.print(
                 f"     [cyan dim][bold]{published_date + ' ' if published_date else ''}[/bold]"
-                + f"{journal + ' ' if journal else ''}"
-                + f"{publisher + ' ' if publisher else ''}[/cyan dim]",
+                + f"{escape(str(journal)) + ' ' if journal else ''}"
+                + f"{escape(str(publisher)) + ' ' if publisher else ''}[/cyan dim]",
                 highlight=False,
             )
         if category == "files":
@@ -131,19 +134,23 @@ def print_results(
                 seed = result.get("seed")
                 leech = result.get("leech")
                 filesize = result.get("filesize")
-                console.print(f"     [dim]{magnet_link}[/dim]", highlight=False)
-                console.print(f"     [cyan dim]{filesize}[/cyan dim] ↑{seed} seeders, ↓{leech} leechers")
+                console.print(f"     {magnet_link}", markup=False, highlight=False)
+                console.print(
+                    f"     [cyan dim]{escape(str(filesize or ''))}[/cyan dim] "
+                    f"↑{escape(str(seed or ''))} seeders, ↓{escape(str(leech or ''))} leechers"
+                )
             elif template == "files.html":
                 metadata = result.get("metadata")
                 size = result.get("size")
-                console.print(f"     [cyan dim]{size} {metadata}[/cyan dim]")
+                console.print(f"     [cyan dim]{escape(str(size or ''))} {escape(str(metadata or ''))}[/cyan dim]")
         if category == "social media":
             if published_date:
                 console.print(f"     [cyan dim]{published_date}[/cyan dim]")
 
-        engines = result.get("engines", [])
-        engines.remove(engine) if engine in engines else None
-        console.print(
-            f"     [dim]\\[[bold]{engine}[/bold]{(', ' + ', '.join(engines)) if len(engines) > 0 else ''}][/dim]"
-        )
+        raw_engines = result.get("engines")
+        engines = raw_engines if isinstance(raw_engines, list) else []
+        other_engines = [escape(str(name)) for name in engines if name != engine]
+        engine_label = escape(str(engine))
+        engine_suffix = (", " + ", ".join(other_engines)) if other_engines else ""
+        console.print(f"     [dim]\\[[bold]{engine_label}[/bold]{engine_suffix}][/dim]")
         console.print()

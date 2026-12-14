@@ -135,7 +135,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["x", "q"]
 
-            with patch("searxngr.interactive.print_results"):
+            with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
                     run_interactive_loop(
                         mock_args,
@@ -146,6 +146,7 @@ class TestInteractive:
                         searxng=MagicMock(),
                     )
                 assert mock_args.expand is True
+                assert mock_print.call_args.kwargs["max_content_words"] == 128
 
     def test_run_interactive_loop_show_settings(self):
         """Test that s command shows settings"""
@@ -436,6 +437,27 @@ class TestInteractive:
                         searxng=MagicMock(),
                     )
         mock_copy.assert_called_once_with("https://example.com")
+
+    def test_clipboard_backend_failure_is_recoverable(self):
+        import pyperclip
+
+        mock_args = MockArgs()
+        with (
+            patch("searxngr.interactive.Prompt.ask", side_effect=["c 1", "q"]),
+            patch("searxngr.interactive.pyperclip.copy", side_effect=pyperclip.PyperclipException("no backend")),
+            patch("searxngr.interactive.terminal.error") as mock_error,
+            pytest.raises(SystemExit),
+        ):
+            run_interactive_loop(
+                mock_args,
+                RESULTS_WITH_URL,
+                query="test",
+                start_at=0,
+                pageno=1,
+                searxng=MagicMock(),
+            )
+
+        mock_error.print.assert_any_call("[red]Error:[/red] Clipboard unavailable: no backend")
 
     def test_copy_url_out_of_range_is_a_noop_with_message(self):
         """c with an out-of-range index does not touch the clipboard"""

@@ -99,7 +99,9 @@ Handles search result display:
 - Category-specific output (news, images, videos, music, maps, files, science)
 - URL parsing using `urllib.parse`
 - Content truncation and HTML-to-text conversion
-- Terminal width-aware formatting
+- Terminal width-aware formatting with positive width clamping
+- Non-mutating engine labels and literal rendering of remote result text
+- Defensive handling for missing/null optional display fields
 
 ### 7. Interactive Commands (`searxngr/interactive.py`)
 
@@ -110,6 +112,7 @@ Manages interactive console session:
 - Result opening (index to open, c to copy URL, o for secondary handler)
 - Dynamic configuration (e for engines, t for time range, F for safe search)
 - Debug toggle and settings display
+- Clipboard copy actions report backend failures on stderr without terminating the prompt loop
 - `SearchSession` (`searxngr/session.py`) owns accumulated unique results, the
   next server-page cursor, display position/page size, zero-count server-page
   spans, and query/filter resets. `cli.py` retains HTTP fetch/retry and rendering

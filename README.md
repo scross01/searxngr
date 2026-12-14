@@ -180,7 +180,9 @@ searxngr why is the sky blue
 In the interactive console, `n`, `p`, and `f` move to the next, previous, and
 first result pages. `-n 0` requests one server-default result page; searxngr
 displays that returned page instead of slicing it to zero rows, and interactive
-`n` then requests the following server page.
+`n` then requests the following server page. `c` and `C` copy URLs or result
+content; if no clipboard backend is available, searxngr reports an error and
+keeps the interactive session active.
 
 ### Console output without interactive mode and configuration file
 
