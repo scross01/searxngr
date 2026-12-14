@@ -104,11 +104,16 @@ Handles search result display:
 
 Manages interactive console session:
 
-- `run_interactive_loop()`: Handles interactive command processing
+- `interactive_loop()`: Handles interactive command processing for a `SearchSession`
 - Navigation commands (n, p, f for next/previous/first page)
 - Result opening (index to open, c to copy URL, o for secondary handler)
 - Dynamic configuration (e for engines, t for time range, F for safe search)
 - Debug toggle and settings display
+- `SearchSession` (`searxngr/session.py`) owns accumulated unique results, the
+  next server-page cursor, display position/page size, zero-count server-page
+  spans, and query/filter resets. `cli.py` retains HTTP fetch/retry and rendering
+  orchestration; interactive navigation requests session actions instead of
+  advancing the server cursor directly.
 
 ### 8. Constants and Helpers (`searxngr/constants.py`)
 
@@ -130,7 +135,9 @@ graph TB
     B --> C[config.py SearxngrConfig]
     B --> D[client.py SearXNGClient]
     B --> E[formatter.py print_results]
-    B --> F[interactive.py run_interactive_loop]
+    B --> F[interactive.py interactive_loop]
+    B --> S[session.py SearchSession]
+    F --> S
     B --> G[constants.py]
     
     C --> H[Configuration File]
@@ -299,8 +306,11 @@ brought across and what was deliberately not.
 - **Diagnostic stream discipline** — search diagnostics and warnings belong on
   stderr; stdout carries results only (just JSON in `--json` mode).
 - **Pagination hardening** — text pagination deduplicates URLs, stops on
-  repeated pages, and fetches at most ten pages per display cycle; `--json`
-  always returns exactly one server page (`-n` controls text display only).
+  repeated pages, and fetches at most ten pages per display cycle. Navigation
+  state is owned by `SearchSession`, so resuming after an exhausted local page
+  fetches the current server cursor instead of skipping a page; `-n 0` displays
+  one server-default response and tracks its span for back/first navigation.
+  `--json` always returns exactly one server page (`-n` controls text display only).
 - **Partial-result preservation** — a failed engine contributes an error
   diagnostic while results from healthy engines are still shown; a successful
   zero-match search returns `[]`, a failure without results exits nonzero.

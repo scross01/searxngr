@@ -1,7 +1,6 @@
 import json
 import sys
 import textwrap
-from typing import Any
 
 import pyperclip
 from html2text import html2text
@@ -16,16 +15,17 @@ from .constants import (
     console,
 )
 from .formatter import print_results
+from .session import SearchSession
 
 
-def run_interactive_loop(
+def interactive_loop(
     args,
-    results: list[dict[str, Any]],
-    query: str,
-    start_at: int,
-    pageno: int,
+    session: SearchSession,
     searxng: SearXNGClient,
-):
+) -> None:
+    results = session.results
+    start_at = session.start_at
+
     while True:
         try:
             new_query = Prompt.ask("[bold]searxngr[/bold] [dim](? for help)[/dim] ", console=console)
@@ -132,35 +132,35 @@ def run_interactive_loop(
                 console.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() == "n":
-            start_at += args.num
-            if len(results) >= (start_at + args.num):
+            action = session.next_page()
+            start_at = session.start_at
+            if action == "render":
                 print_results(
                     results,
-                    count=args.num,
+                    count=session.display_count,
                     start_at=start_at,
                     expand=args.expand,
                     max_content_words=args.max_content_words,
                 )
                 continue
-            else:
-                new_query = query
-                pageno += 1
-                break
+            break
         elif new_query.strip() == "p":
-            start_at -= args.num if start_at >= args.num else 0
+            session.previous_page()
+            start_at = session.start_at
             print_results(
                 results,
-                count=args.num,
+                count=session.display_count,
                 start_at=start_at,
                 expand=args.expand,
                 max_content_words=args.max_content_words,
             )
             continue
         elif new_query.strip() == "f":
-            start_at = 0
+            session.first_page()
+            start_at = session.start_at
             print_results(
                 results,
-                count=args.num,
+                count=session.display_count,
                 start_at=start_at,
                 expand=args.expand,
                 max_content_words=args.max_content_words,
@@ -180,10 +180,7 @@ def run_interactive_loop(
                     )
                 else:
                     args.time_range = time_range
-                new_query = query
-                start_at = 0
-                pageno = 1
-                results = []
+                session.reset()
                 break
         elif new_query.strip() == "F" or new_query.strip().startswith("F "):
             safe_search_filter = new_query[2:].strip()
@@ -196,10 +193,7 @@ def run_interactive_loop(
             else:
                 args.safe_search = safe_search_filter
                 console.print(f"[green]Safe search filter set to:[/green] {safe_search_filter}")
-                new_query = query
-                start_at = 0
-                pageno = 1
-                results = []
+                session.reset()
                 break
         elif new_query.strip() == "e" or new_query.strip().startswith("e "):
             from .constants import parse_engine_command, validate_engines
@@ -268,14 +262,11 @@ def run_interactive_loop(
         elif new_query.strip().startswith("site:"):
             site = new_query[5:].strip()
             args.site = site
-            new_query = query
-            start_at = 0
-            pageno = 1
-            results = []
+            session.reset()
             break
         elif new_query.strip() == "x":
             args.expand = not args.expand
-            print_results(results, count=args.num, start_at=start_at, expand=args.expand)
+            print_results(results, count=session.display_count, start_at=start_at, expand=args.expand)
             continue
         elif new_query.strip() == "s":
             console.print(
@@ -317,7 +308,7 @@ def run_interactive_loop(
                 console.print(f"[green]Max content words set to:[/green] {max_words}")
                 print_results(
                     results,
-                    count=args.num,
+                    count=session.display_count,
                     start_at=start_at,
                     expand=args.expand,
                     max_content_words=args.max_content_words,
@@ -343,10 +334,17 @@ def run_interactive_loop(
                 console.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() != "":
-            query = new_query.strip()
-            start_at = 0
-            pageno = 1
-            results = []
+            session.reset(new_query.strip())
             break
 
-    return new_query, start_at, pageno, results
+
+def run_interactive_loop(args, results, query, start_at, pageno, searxng):
+    session = SearchSession(
+        query=query,
+        results=list(results),
+        start_at=start_at,
+        pageno=pageno,
+        page_size=args.num,
+    )
+    interactive_loop(args, session, searxng)
+    return session.query, session.start_at, session.pageno, session.results

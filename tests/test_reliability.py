@@ -91,7 +91,7 @@ def run_cli(arguments, pages):
         patch("sys.argv", ["searxngr", *arguments, "query"]),
         patch("searxngr.cli.SearXNGClient") as client,
         patch("searxngr.cli.print_results"),
-        patch("searxngr.cli.run_interactive_loop") as interactive,
+        patch("searxngr.cli.interactive_loop") as interactive,
         patch("sys.stdin.isatty", return_value=False),
     ):
         client.return_value.search.side_effect = pages
@@ -138,7 +138,7 @@ def _tty_run_cli(arguments, pages, stdout_tty: bool):
         patch("sys.argv", ["searxngr", *arguments, "query"]),
         patch("searxngr.cli.SearXNGClient") as client,
         patch("searxngr.cli.print_results"),
-        patch("searxngr.cli.run_interactive_loop") as interactive,
+        patch("searxngr.cli.interactive_loop") as interactive,
         patch("sys.stdin.isatty", return_value=True),
         patch("sys.stdout.isatty", return_value=stdout_tty),
     ):
@@ -166,6 +166,45 @@ def test_redirected_stdout_disables_interactive_mode():
     code, interactive = _tty_run_cli([], [_full_page()], stdout_tty=False)
     assert code == 0
     interactive.assert_not_called()
+
+
+def test_interactive_next_fetches_second_server_page():
+    pages = [_full_page(), []]
+    with (
+        patch("sys.argv", ["searxngr", "query"]),
+        patch("searxngr.cli.SearXNGClient") as client,
+        patch("searxngr.cli.print_results"),
+        patch("searxngr.interactive.print_results"),
+        patch("searxngr.interactive.Prompt.ask", side_effect=["n", "q"]),
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
+        client.return_value.search.side_effect = pages
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+
+    pagenos = [call.kwargs["pageno"] for call in client.return_value.search.call_args_list]
+    assert pagenos == [1, 2]
+
+
+def test_zero_count_displays_first_server_page(capsys):
+    page = [
+        {"title": f"Zero Result {index}", "url": f"https://example.com/{index}", "content": ""} for index in range(3)
+    ]
+    with (
+        patch("sys.argv", ["searxngr", "--np", "--num", "0", "query"]),
+        patch("searxngr.cli.SearXNGClient") as client,
+    ):
+        client.return_value.search.side_effect = [page]
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+
+    captured = capsys.readouterr()
+    assert client.return_value.search.call_count == 1
+    for index in range(3):
+        assert f"Zero Result {index}" in captured.out
 
 
 def test_failed_search_exits_nonzero_without_corrupting_json(capsys):

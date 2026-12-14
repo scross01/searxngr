@@ -177,6 +177,11 @@ To start the interactive search console using the configured settings:
 searxngr why is the sky blue
 ```
 
+In the interactive console, `n`, `p`, and `f` move to the next, previous, and
+first result pages. `-n 0` requests one server-default result page; searxngr
+displays that returned page instead of slicing it to zero rows, and interactive
+`n` then requests the following server page.
+
 ### Console output without interactive mode and configuration file
 
 You can use `searxngr` without a configuration file by specifying the SearXNG

@@ -616,7 +616,7 @@ class TestInteractive:
                     RESULTS_WITH_URL,
                     query="test",
                     start_at=0,
-                    pageno=1,
+                    pageno=2,
                     searxng=MagicMock(),
                 )
         mock_print.assert_not_called()

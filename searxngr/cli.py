@@ -27,7 +27,8 @@ from .constants import (
     console,
 )
 from .formatter import print_results
-from .interactive import run_interactive_loop
+from .interactive import interactive_loop
+from .session import SearchSession
 
 
 def parse_pre_args() -> argparse.Namespace:
@@ -63,7 +64,12 @@ def open_url(url: str, url_handler: str) -> bool:
         return False
 
 
-def handle_results(results: list, args: argparse.Namespace, start_at: int = 0) -> tuple[bool, list]:
+def handle_results(
+    results: list,
+    args: argparse.Namespace,
+    start_at: int = 0,
+    count: int | None = None,
+) -> tuple[bool, list]:
     if args.json:
         print(json.dumps(results, indent=2))
         return (False, results)
@@ -91,7 +97,7 @@ def handle_results(results: list, args: argparse.Namespace, start_at: int = 0) -
 
     print_results(
         results,
-        count=args.num,
+        count=args.num if count is None else count,
         start_at=start_at,
         expand=args.expand,
         max_content_words=args.max_content_words,
@@ -543,54 +549,50 @@ def main() -> None:
         parser.print_usage()
         sys.exit(0)
 
-    pageno = 1
-    start_at = 0
-    results = []
+    session = SearchSession(query=query, page_size=args.num)
 
     while True:
-        # Bound work even when an upstream repeats a page or ignores pagination.
         pages_fetched = 0
-        while (not results or len(results) < start_at + args.num) and pages_fetched < 10:
+        page_limit = 1 if session.page_size == 0 else 10
+        while pages_fetched < page_limit:
+            if page_limit != 1 and session.results and not session.needs_more_results():
+                break
             try:
                 query_results = searxng.search(
-                    query,
+                    session.query,
                     safe_search=args.safe_search,
                     engines=args.engines,
                     language=args.language,
                     time_range=args.time_range,
                     site=args.site,
-                    pageno=pageno,
+                    pageno=session.pageno,
                     http_method=args.http_method.upper(),
                     categories=args.categories,
                 )
             except SearXNGError as e:
                 error_console.print(f"Error: {e}", markup=False)
-                if results:
-                    break  # Do not discard successful pages on a later failure.
+                if session.results:
+                    break
                 sys.exit(1)
-            seen = {result.get("url") for result in results if result.get("url")}
-            new_results = []
-            for result in query_results:
-                url = result.get("url")
-                if not url or url not in seen:
-                    new_results.append(result)
-                    if url:
-                        seen.add(url)
-            results.extend(new_results)
+            new_results = session.add_page(query_results)
             pages_fetched += 1
-            pageno += 1
-            if args.json or args.num == 0 or not new_results:
+            if args.json or not new_results:
                 break
 
-        continue_loop, results = handle_results(results, args, start_at)
+        continue_loop, _ = handle_results(
+            session.results,
+            args,
+            session.start_at,
+            session.display_count,
+        )
         if not continue_loop:
             sys.exit(0)
 
         if args.np or not sys.stdin.isatty() or not sys.stdout.isatty():
             sys.exit(0)
 
-        new_query, start_at, pageno, results = run_interactive_loop(args, results, query, start_at, pageno, searxng)
-        query = new_query
+        interactive_loop(args, session, searxng)
+        query = session.query
 
 
 if __name__ == "__main__":

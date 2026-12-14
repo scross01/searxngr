@@ -5,6 +5,9 @@
 - searxngr now requires Python 3.11.5 or newer; Python 3.10 reached end of life in
   October 2026. uv-managed installs are unaffected.
 - Updated locked runtime and development dependencies.
+- Fixed interactive pagination skipping a server page after local results were
+  exhausted; `--num 0` now displays the returned server-default page instead of
+  an empty result slice.
 
 ## 0.9.1
 
