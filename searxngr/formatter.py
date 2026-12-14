@@ -7,6 +7,7 @@ from babel.dates import format_date
 from dateutil.parser import parse
 from html2text import html2text
 from rich.markup import escape
+from rich.text import Text
 
 from .console import terminal
 from .constants import MAX_CONTENT_WORDS, console
@@ -71,7 +72,8 @@ def print_results(
             f" [cyan]{i:>2}.[/cyan] [bold green]{title}[/bold green] [yellow]\\[{domain}][/yellow]",
         )
         if expand and url:
-            console.print(f"     {url}", markup=False, highlight=False)
+            console.print("     ", end="")
+            console.print(Text(url, style=f"link {url}"), highlight=False)
         if content:
             for line in content:
                 console.print(f"     {line}", markup=False, highlight=False)
@@ -85,7 +87,8 @@ def print_results(
             if source or resolution:
                 console.print(f"     [cyan dim]{escape(str(resolution or ''))}[/cyan dim] {escape(str(source or ''))}")
             if img_src:
-                console.print(f"     {img_src}", markup=False, highlight=False)
+                console.print("     ", end="")
+                console.print(Text(str(img_src), style=f"link {img_src}"), highlight=False)
         if category == "videos":
             author = result.get("author")
             length = result.get("length")
