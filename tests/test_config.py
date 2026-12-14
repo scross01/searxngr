@@ -220,6 +220,56 @@ safe_search = bogus
     assert captured.out == ""
 
 
+def test_percent_values_round_trip_literally(tmp_path):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    content = "[searxngr]\nsearxng_url = https://example.com/%20path\nsearxng_password = p%ss%word\nexpand = false\n"
+    config_file.write_text(content, encoding="utf-8")
+
+    config = SearxngrConfig(config_path=str(config_dir), config_file=str(config_file), skip_config_creation=True)
+
+    assert config.load_error is None
+    assert config.searxng_url == "https://example.com/%20path"
+    assert config.searxng_password == "p%ss%word"
+    assert config.expand is False
+    assert config_file.read_text(encoding="utf-8") == content
+
+
+def test_explicit_false_boolean_is_preserved_with_true_default(tmp_path):
+    config = SearxngrConfig(config_path=str(tmp_path), skip_config_creation=True)
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read_dict({"searxngr": {"test_bool_false": "false"}})
+
+    assert config.get_config_bool(parser, "test_bool_false", True) is False
+
+
+def test_malformed_numeric_and_domain_values_warn_to_stderr(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        """
+[searxngr]
+searxng_url = https://searxng.example.com
+result_count = not-a-number
+timeout = not-a-float
+safe_search = bogus
+expand = not-a-bool
+""",
+        encoding="utf-8",
+    )
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    captured = capsys.readouterr()
+
+    assert config.result_count == 10
+    assert config.http_timeout == 30.0
+    assert config.safe_search == "strict"
+    assert config.expand is False
+    assert "Error" in captured.err or "Warning" in captured.err
+    assert captured.out == ""
+
+
 def test_setup_probe_client_is_context_managed():
     with patch("searxngr.config.httpx.Client") as client_cls:
         enter_client = client_cls.return_value.__enter__.return_value

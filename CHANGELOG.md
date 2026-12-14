@@ -28,6 +28,9 @@
   now escaped or printed literally, so a compromised instance cannot inject
   Rich markup or terminal links; engine-validation fallback diagnostics now
   go to stderr instead of stdout.
+- `config.ini` values are now read literally without ConfigParser
+  interpolation, preserving percent signs in URLs and passwords, and an
+  explicit boolean `false` is no longer replaced by a true default.
 
 ## 0.9.1
 

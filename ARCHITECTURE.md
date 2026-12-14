@@ -71,7 +71,9 @@ Handles all configuration aspects:
 - Explicit first-time setup wizard via `--config`; normal search startup is passive
 - Environment variable integration
 - Default value management
-- Configuration validation and INI domain fallbacks
+- Configuration validation and INI domain fallbacks; INI values are read
+  literally with interpolation disabled so percent signs in URLs and
+  passwords round-trip unchanged
 - Passive loading reports missing/malformed configuration as load errors instead of launching setup; `--config` remains the explicit create/edit path
 
 ### 4. Engine Management (`engines.py`)

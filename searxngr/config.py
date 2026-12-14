@@ -197,10 +197,7 @@ class SearxngrConfig:
 
     def get_config_bool(self, parser: configparser.ConfigParser, key: str, default: bool) -> bool:
         try:
-            result = (
-                parser["searxngr"].getboolean(key) if "searxngr" in parser and key in parser["searxngr"] else default
-            )
-            return result if result else default
+            return parser["searxngr"].getboolean(key) if "searxngr" in parser and key in parser["searxngr"] else default
         except (ValueError, KeyError) as ve:
             terminal.error.print(
                 f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
@@ -218,14 +215,14 @@ class SearxngrConfig:
         return True
 
     def load_config(self) -> None:
-        parser = configparser.ConfigParser()
+        parser = configparser.ConfigParser(interpolation=None)
 
         if os.path.exists(self.config_file):
             try:
                 parser.read(self.config_file)
             except configparser.Error as exc:
                 self.load_error = f"Could not read configuration file {self.config_file}: {exc}"
-                parser = configparser.ConfigParser()
+                parser = configparser.ConfigParser(interpolation=None)
             if "searxngr" not in parser:
                 self.load_error = self.load_error or (
                     f"Configuration file {self.config_file} is missing the [searxngr] section."
