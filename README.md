@@ -35,7 +35,7 @@ brew install searxngr
 
 ### uv
 
-To try it without installing (runs from the repo's default branch; add `@v0.9.0`
+To try it without installing (runs from the repo's default branch; add `@v0.9.1`
 to pin a release tag):
 
 ```shell

@@ -219,7 +219,7 @@ def test_retry_flag_validation(client):
 def test_version_reports_release(client):
     result = run_searxngr("--version")
     assert result.returncode == 0
-    assert result.stdout.strip() == "0.9.0"
+    assert result.stdout.strip() == "0.9.1"
 
 
 def test_fallback_engines_flag_is_gone(client):

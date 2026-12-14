@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.9.1
+
+- Fixed invalid `--safe-search` and `--time-range` values printing an error but
+  exiting successfully; the CLI now exits with status code 1 so scripts can
+  detect the invalid input.
+
 ## 0.9.0
 
 ### Reliability hardening (from wawow830's [wawow830/searxngr](https://github.com/wawow830/searxngr) fork, merged with preserved commit authorship)
