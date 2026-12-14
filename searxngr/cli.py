@@ -600,7 +600,6 @@ def main() -> None:
             sys.exit(0)
 
         interactive_loop(args, session, searxng)
-        query = session.query
 
 
 if __name__ == "__main__":

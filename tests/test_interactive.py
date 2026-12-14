@@ -5,7 +5,8 @@ import pytest
 from prompt_toolkit.formatted_text import ANSI, to_formatted_text
 
 from searxngr.console import InteractiveConsole
-from searxngr.interactive import run_interactive_loop
+from searxngr.interactive import interactive_loop
+from searxngr.session import SearchSession
 
 RESULTS_WITH_URL = [
     {
@@ -40,6 +41,24 @@ class MockArgs:
         self.searxng_url = "https://searxng.example.com"
 
 
+def run_session_loop(args, results, *, query, start_at, pageno, searxng):
+    """Run the production interactive loop against an explicit session.
+
+    Mirrors the ownership boundary used by ``cli.main``: the caller owns the
+    ``SearchSession`` and can assert on its mutated fields after the loop
+    returns or exits.
+    """
+    session = SearchSession(
+        query=query,
+        results=list(results),
+        start_at=start_at,
+        pageno=pageno,
+        page_size=args.num,
+    )
+    interactive_loop(args, session, searxng)
+    return session
+
+
 class TestInteractive:
     """Test interactive module functionality"""
 
@@ -66,7 +85,7 @@ class TestInteractive:
             mock_prompt.return_value = "q"
 
             with pytest.raises(SystemExit) as exc_info:
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     mock_results,
                     query="test query",
@@ -86,7 +105,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.console") as mock_console:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         mock_results,
                         query="test query",
@@ -104,7 +123,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.return_value = "new search query"
 
-            new_query, start_at, pageno, results = run_interactive_loop(
+            session = run_session_loop(
                 mock_args,
                 mock_results,
                 query="old query",
@@ -113,9 +132,9 @@ class TestInteractive:
                 searxng=MagicMock(),
             )
 
-            assert new_query == "new search query"
-            assert start_at == 0
-            assert pageno == 1
+            assert session.query == "new search query"
+            assert session.start_at == 0
+            assert session.pageno == 1
 
     def test_run_interactive_loop_toggle_expand(self):
         """Test that x command toggles expand"""
@@ -137,7 +156,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         mock_results,
                         query="test",
@@ -159,7 +178,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.console") as mock_console:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         mock_results,
                         query="test",
@@ -177,7 +196,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.return_value = "invalid_command_xyz"
 
-            new_query, start_at, pageno, results = run_interactive_loop(
+            session = run_session_loop(
                 mock_args,
                 mock_results,
                 query="test",
@@ -186,7 +205,7 @@ class TestInteractive:
                 searxng=MagicMock(),
             )
 
-            assert new_query == "invalid_command_xyz"
+            assert session.query == "invalid_command_xyz"
 
     def test_open_index_routes_through_cli_open_url(self):
         """The primary-handler open (index command) must go through
@@ -198,7 +217,7 @@ class TestInteractive:
 
             with patch("searxngr.cli.open_url") as mock_open:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -219,7 +238,7 @@ class TestInteractive:
 
             with patch("searxngr.cli.open_url") as mock_open:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -240,7 +259,7 @@ class TestInteractive:
 
             with patch("searxngr.cli.open_url") as mock_open:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -261,7 +280,7 @@ class TestInteractive:
 
             with patch("searxngr.cli.open_url", return_value=False) as mock_open:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         results,
                         query="test",
@@ -294,7 +313,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["e duckduckgo brave", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -314,7 +333,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["e duckduckgo nope", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -338,7 +357,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["e +brave +google", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -359,7 +378,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["e -google", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -380,7 +399,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["e +google +nope", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -404,7 +423,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["e +google bing", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -428,7 +447,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -448,7 +467,7 @@ class TestInteractive:
             patch("searxngr.interactive.terminal.error") as mock_error,
             pytest.raises(SystemExit),
         ):
-            run_interactive_loop(
+            run_session_loop(
                 mock_args,
                 RESULTS_WITH_URL,
                 query="test",
@@ -468,7 +487,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -493,7 +512,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         results,
                         query="test",
@@ -521,7 +540,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         results,
                         query="test",
@@ -549,7 +568,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         results,
                         query="test",
@@ -569,7 +588,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         results,
                         query="test",
@@ -588,7 +607,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -613,7 +632,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         many_results,
                         query="test",
@@ -633,7 +652,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["n"]
 
             with patch("searxngr.interactive.print_results") as mock_print:
-                new_query, start_at, pageno, results = run_interactive_loop(
+                session = run_session_loop(
                     mock_args,
                     RESULTS_WITH_URL,
                     query="test",
@@ -642,9 +661,9 @@ class TestInteractive:
                     searxng=MagicMock(),
                 )
         mock_print.assert_not_called()
-        assert start_at == 10
-        assert pageno == 2
-        assert new_query == "test"
+        assert session.start_at == 10
+        assert session.pageno == 2
+        assert session.query == "test"
 
     def test_previous_page_clamps_at_zero(self):
         """p at the top of the list never produces a negative start_at"""
@@ -656,7 +675,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -677,7 +696,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         many_results,
                         query="test",
@@ -698,7 +717,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         many_results,
                         query="test",
@@ -719,7 +738,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["t week"]
 
-            new_query, start_at, pageno, results = run_interactive_loop(
+            session = run_session_loop(
                 mock_args,
                 RESULTS_WITH_URL,
                 query="test",
@@ -728,7 +747,7 @@ class TestInteractive:
                 searxng=MagicMock(),
             )
         assert mock_args.time_range == "week"
-        assert (new_query, start_at, pageno, results) == ("test", 0, 1, [])
+        assert (session.query, session.start_at, session.pageno, session.results) == ("test", 0, 1, [])
 
     def test_time_range_short_form_expands(self):
         """t w is accepted and stored as the full 'week'"""
@@ -737,7 +756,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["t w"]
 
-            run_interactive_loop(
+            run_session_loop(
                 mock_args,
                 RESULTS_WITH_URL,
                 query="test",
@@ -755,7 +774,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["t fortnight", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     RESULTS_WITH_URL,
                     query="test",
@@ -773,7 +792,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["F moderate"]
 
-            new_query, start_at, pageno, results = run_interactive_loop(
+            session = run_session_loop(
                 mock_args,
                 RESULTS_WITH_URL,
                 query="test",
@@ -782,7 +801,7 @@ class TestInteractive:
                 searxng=MagicMock(),
             )
         assert mock_args.safe_search == "moderate"
-        assert (new_query, start_at, pageno, results) == ("test", 0, 1, [])
+        assert (session.query, session.start_at, session.pageno, session.results) == ("test", 0, 1, [])
 
     def test_safe_search_invalid_reports_and_continues(self):
         """An unknown safe-search filter is reported; args unchanged"""
@@ -793,7 +812,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["F occasionally", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     RESULTS_WITH_URL,
                     query="test",
@@ -810,7 +829,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["site:example.com"]
 
-            new_query, start_at, pageno, results = run_interactive_loop(
+            session = run_session_loop(
                 mock_args,
                 RESULTS_WITH_URL,
                 query="test",
@@ -819,7 +838,7 @@ class TestInteractive:
                 searxng=MagicMock(),
             )
         assert mock_args.site == "example.com"
-        assert (new_query, start_at, pageno, results) == ("test", 0, 1, [])
+        assert (session.query, session.start_at, session.pageno, session.results) == ("test", 0, 1, [])
 
     # ------------------------------------------------------------------
     # Truncation (m N) and debug (d) — plan 008
@@ -834,7 +853,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results") as mock_print:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -854,7 +873,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.print_results"):
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -873,7 +892,7 @@ class TestInteractive:
             mock_prompt.side_effect = ["m -5", "q"]
 
             with pytest.raises(SystemExit):
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     RESULTS_WITH_URL,
                     query="test",
@@ -894,7 +913,7 @@ class TestInteractive:
                 mock_prompt.side_effect = ["d", "q"]
 
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         [],
                         query="test",
@@ -919,7 +938,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.console") as mock_console:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -949,7 +968,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.console") as mock_console:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         malicious,
                         query="test",
@@ -972,7 +991,7 @@ class TestInteractive:
 
             with patch("searxngr.interactive.terminal.error") as mock_error:
                 with pytest.raises(SystemExit):
-                    run_interactive_loop(
+                    run_session_loop(
                         mock_args,
                         RESULTS_WITH_URL,
                         query="test",
@@ -992,7 +1011,7 @@ class TestInteractive:
 
         with patch("searxngr.interactive.Prompt.ask", side_effect=KeyboardInterrupt):
             with pytest.raises(SystemExit) as exc_info:
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",
@@ -1008,7 +1027,7 @@ class TestInteractive:
 
         with patch("searxngr.interactive.Prompt.ask", side_effect=EOFError):
             with pytest.raises(SystemExit) as exc_info:
-                run_interactive_loop(
+                run_session_loop(
                     mock_args,
                     [],
                     query="test",

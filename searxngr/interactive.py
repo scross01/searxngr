@@ -352,15 +352,3 @@ def interactive_loop(
         elif new_query.strip() != "":
             session.reset(new_query.strip())
             break
-
-
-def run_interactive_loop(args, results, query, start_at, pageno, searxng):
-    session = SearchSession(
-        query=query,
-        results=list(results),
-        start_at=start_at,
-        pageno=pageno,
-        page_size=args.num,
-    )
-    interactive_loop(args, session, searxng)
-    return session.query, session.start_at, session.pageno, session.results
