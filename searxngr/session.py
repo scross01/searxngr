@@ -11,6 +11,7 @@ class SearchSession:
     page_size: int = 10
     spans: list[tuple[int, int]] = field(default_factory=list)
     span_index: int = -1
+    exhausted: bool = False
 
     @property
     def display_count(self) -> int:
@@ -29,6 +30,7 @@ class SearchSession:
         self.start_at = 0
         self.spans.clear()
         self.span_index = -1
+        self.exhausted = False
 
     def add_page(self, page_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
         seen = {result.get("url") for result in self.results if result.get("url")}
@@ -44,6 +46,13 @@ class SearchSession:
         self.results.extend(new_results)
         self.pageno += 1
 
+        if new_results:
+            self.exhausted = False
+        else:
+            self.exhausted = True
+            if self.page_size > 0 and self.start_at >= len(self.results):
+                self.start_at = max(0, len(self.results) - self.page_size)
+
         if self.page_size == 0 and new_results:
             self.spans.append((start, len(self.results)))
             self.span_index = len(self.spans) - 1
@@ -55,6 +64,8 @@ class SearchSession:
         return len(self.results) < self.start_at + self.page_size
 
     def next_page(self) -> str:
+        if self.exhausted:
+            return "end"
         if self.page_size == 0:
             if self.span_index + 1 < len(self.spans):
                 self.span_index += 1
@@ -73,11 +84,14 @@ class SearchSession:
                 self.span_index -= 1
                 start, end = self.spans[self.span_index]
                 self.start_at = start
+                self.exhausted = False
             return "render"
         self.start_at = max(0, self.start_at - self.page_size)
+        self.exhausted = False
         return "render"
 
     def first_page(self) -> str:
+        self.exhausted = False
         if self.page_size == 0:
             if self.spans:
                 self.span_index = 0

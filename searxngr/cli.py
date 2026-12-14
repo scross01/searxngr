@@ -582,6 +582,8 @@ def main() -> None:
                 sys.exit(1)
             new_results = session.add_page(query_results)
             pages_fetched += 1
+            if not new_results and session.results and pages_fetched > 1:
+                error_console.print("End of results: no more results to load.")
             if args.json or not new_results:
                 break
 

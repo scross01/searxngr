@@ -31,6 +31,9 @@
 - `config.ini` values are now read literally without ConfigParser
   interpolation, preserving percent signs in URLs and passwords, and an
   explicit boolean `false` is no longer replaced by a true default.
+- Pressing `n` at the final result boundary no longer renders a silently
+  blank page when the next server page is empty or all duplicates; the last
+  visible window is restored and an end-of-results diagnostic is shown.
 
 ## 0.9.1
 

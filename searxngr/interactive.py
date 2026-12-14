@@ -141,6 +141,9 @@ def interactive_loop(
         elif new_query.strip() == "n":
             action = session.next_page()
             start_at = session.start_at
+            if action == "end":
+                terminal.error.print("End of results: no more results to load.")
+                continue
             if action == "render":
                 print_results(
                     results,

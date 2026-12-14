@@ -329,8 +329,12 @@ brought across and what was deliberately not.
 - **Pagination hardening** — text pagination deduplicates URLs, stops on
   repeated pages, and fetches at most ten pages per display cycle. Navigation
   state is owned by `SearchSession`, so resuming after an exhausted local page
-  fetches the current server cursor instead of skipping a page; `-n 0` displays
-  one server-default response and tracks its span for back/first navigation.
+  fetches the current server cursor instead of skipping a page. If that fetch
+  returns no new results, the session marks results exhausted, restores the
+  last visible fixed-size window (or keeps the final zero-count span), and
+  the CLI/interactive layers report “End of results” without another fetch.
+  `-n 0` displays one server-default response and tracks its span for
+  back/first navigation.
   `--json` always returns exactly one server page (`-n` controls text display only).
 - **Partial-result preservation** — a failed engine contributes an error
   diagnostic while results from healthy engines are still shown; a successful

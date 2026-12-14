@@ -216,6 +216,50 @@ def test_interactive_next_fetches_second_server_page():
     assert pagenos == [1, 2]
 
 
+@pytest.mark.parametrize("second_page_factory", [list, _full_page])
+def test_interactive_exhausted_page_restores_last_window(capsys, second_page_factory):
+    """An empty or all-duplicate next server page must not blank the viewport."""
+    pages = [_full_page(), second_page_factory()]
+    with (
+        patch("sys.argv", ["searxngr", "query"]),
+        patch("searxngr.cli.SearXNGClient") as client,
+        patch("searxngr.interactive.Prompt.ask", side_effect=["n", "n", "q"]),
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
+        client.return_value.search.side_effect = pages
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+
+    captured = capsys.readouterr()
+    assert client.return_value.search.call_count == 2
+    assert "End of results: no more results to load." in captured.err
+    assert captured.out.count("10. No title [example.com]") == 2
+
+
+def test_zero_count_exhausted_navigation_stays_on_last_span(capsys):
+    page = [
+        {"title": f"Zero Result {index}", "url": f"https://example.com/{index}", "content": ""} for index in range(3)
+    ]
+    with (
+        patch("sys.argv", ["searxngr", "--num", "0", "query"]),
+        patch("searxngr.cli.SearXNGClient") as client,
+        patch("searxngr.interactive.Prompt.ask", side_effect=["n", "n", "q"]),
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
+        client.return_value.search.side_effect = [page, []]
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+
+    captured = capsys.readouterr()
+    assert client.return_value.search.call_count == 2
+    assert captured.err.count("End of results: no more results to load.") == 1
+    assert captured.out.count("Zero Result 2") == 2
+
+
 def test_zero_count_displays_first_server_page(capsys):
     page = [
         {"title": f"Zero Result {index}", "url": f"https://example.com/{index}", "content": ""} for index in range(3)

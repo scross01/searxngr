@@ -18,6 +18,38 @@ def test_positive_navigation_does_not_advance_server_cursor():
     assert session.display_count == 10
 
 
+def test_empty_or_duplicate_fetch_restores_positive_window():
+    for empty_page in ([], result_page("a", 10)):
+        session = SearchSession(query="test", page_size=10, results=result_page("a", 10), pageno=2)
+
+        assert session.next_page() == "fetch"
+        assert session.start_at == 10
+        assert session.add_page(empty_page) == []
+
+        assert session.exhausted is True
+        assert session.start_at == 0
+        assert session.results[session.start_at : session.start_at + session.display_count] == result_page("a", 10)
+        assert session.next_page() == "end"
+        assert session.start_at == 0
+
+        session.previous_page()
+        assert session.exhausted is False
+
+
+def test_zero_count_empty_fetch_marks_exhaustion_without_advancing_span():
+    session = SearchSession(query="test", page_size=0)
+    session.add_page(result_page("a", 3))
+
+    assert session.next_page() == "fetch"
+    assert session.add_page([]) == []
+
+    assert session.exhausted is True
+    assert session.spans == [(0, 3)]
+    assert session.span_index == 0
+    assert session.start_at == 0
+    assert session.next_page() == "end"
+
+
 def test_zero_count_spans_support_retained_navigation():
     session = SearchSession(query="test", page_size=0)
 
