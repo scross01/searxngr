@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 import httpx
+from rich.markup import escape
 
 from .console import terminal
 from .constants import (
@@ -239,7 +240,7 @@ class SearXNGClient:
             ):
                 raise SearXNGJSONError("Invalid SearXNG engine diagnostics")
             for engine, error in sorted({tuple(f) for f in failures}):
-                error_console.print(f"Engine: {engine} [red]{error}[/red]")
+                error_console.print(f"Engine: {escape(engine)} [red]{escape(error)}[/red]")
 
             if not data["results"] and failures:
                 raise SearXNGEngineError(

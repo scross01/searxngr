@@ -23,6 +23,11 @@
 - Search and setup-probe HTTP clients have explicit close/context-manager
   lifecycle handling; the CLI registers process-exit cleanup without changing
   retry, request-count, or interactive session behavior.
+- Remote-controlled strings in engine diagnostics, `/preferences` tables,
+  the interactive JSON peek, rejected-URL messages, and exception text are
+  now escaped or printed literally, so a compromised instance cannot inject
+  Rich markup or terminal links; engine-validation fallback diagnostics now
+  go to stderr instead of stdout.
 
 ## 0.9.1
 

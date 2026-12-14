@@ -930,6 +930,39 @@ class TestInteractive:
             dumped = mock_console.print.call_args[0][0]
             assert json.loads(dumped)["url"] == "https://example.com"
 
+    def test_json_peek_markup_payload_not_interpreted(self):
+        """j N prints raw JSON with markup disabled, never as Rich markup"""
+        mock_args = MockArgs()
+        malicious = [
+            {
+                "title": "[link=https://evil.example.com]click[/link]",
+                "url": "https://example.com",
+                "content": "[bold]injected[/bold]",
+                "engine": "testengine",
+                "category": "general",
+                "engines": ["testengine"],
+            }
+        ]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["j 1", "q"]
+
+            with patch("searxngr.interactive.console") as mock_console:
+                with pytest.raises(SystemExit):
+                    run_interactive_loop(
+                        mock_args,
+                        malicious,
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=MagicMock(),
+                    )
+            args, kwargs = mock_console.print.call_args
+            dumped = args[0]
+            # The payload reaches the console only as data: markup disabled.
+            assert kwargs.get("markup") is False
+            assert json.loads(dumped)["title"] == "[link=https://evil.example.com]click[/link]"
+
     def test_json_peek_out_of_range_reports_error(self):
         """j 99 reports the invalid index and stays in the loop"""
         mock_args = MockArgs()

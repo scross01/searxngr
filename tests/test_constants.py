@@ -163,6 +163,20 @@ class TestConstants:
         assert valid == []
         assert invalid == ["invalid1", "invalid2"]
 
+    def test_validate_engines_failure_goes_to_stderr(self, capsys):
+        """Fetch failure diagnostics go to stderr, never stdout (JSON purity)"""
+        mock_client = MagicMock()
+        mock_client.engines.side_effect = RuntimeError("boom")
+
+        valid, invalid = validate_engines(["google"], mock_client)
+
+        assert valid == ["google"]
+        assert invalid == []
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "Could not fetch available engines" in captured.err
+        assert "Engine validation skipped" in captured.err
+
     def test_safe_search_options(self):
         """Test SAFE_SEARCH_OPTIONS values"""
         assert SAFE_SEARCH_OPTIONS["none"] == "0"

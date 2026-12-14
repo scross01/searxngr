@@ -320,7 +320,10 @@ brought across and what was deliberately not.
   (default 2, max 5), retrying only transport failures, timeouts, and HTTP
   500/502/503/504; 0.25 s initial backoff capped at 2 s.
 - **Diagnostic stream discipline** — search diagnostics and warnings belong on
-  stderr; stdout carries results only (just JSON in `--json` mode).
+  stderr; stdout carries results only (just JSON in `--json` mode). Remote
+  strings interpolated into styled output are escaped with `rich.markup.escape`
+  (or printed with markup disabled) so instance data cannot inject markup or
+  terminal links.
 - **Pagination hardening** — text pagination deduplicates URLs, stops on
   repeated pages, and fetches at most ten pages per display cycle. Navigation
   state is owned by `SearchSession`, so resuming after an exhausted local page

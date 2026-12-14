@@ -4,6 +4,8 @@ import shlex
 import shutil
 from urllib.parse import urlparse
 
+from rich.markup import escape
+
 from .__version__ import __version__
 from .console import terminal
 
@@ -130,11 +132,11 @@ def validate_engines(engines: list[str], searxng_client) -> tuple:
         available_engines = searxng_client.engines()
         available_engine_names = {engine["name"] for engine in available_engines}
     except Exception as e:
-        console.print(
+        terminal.error.print(
             f"[red]Error:[/red] Could not fetch available engines from SearXNG instance. "
-            f"Please check your SearXNG instance URL and network connection. Error: {e}"
+            f"Please check your SearXNG instance URL and network connection. Error: {escape(str(e))}"
         )
-        console.print("[yellow]Note:[/yellow] Engine validation skipped, using provided engines as-is.")
+        terminal.error.print("[yellow]Note:[/yellow] Engine validation skipped, using provided engines as-is.")
         return engines, []
 
     valid_engines = []

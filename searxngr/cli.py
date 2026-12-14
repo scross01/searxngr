@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 
+from rich.markup import escape
 from rich.table import Table
 
 from .__version__ import __version__
@@ -50,7 +51,7 @@ def open_url(url: str, url_handler: str) -> bool:
     from .constants import validate_result_url
 
     if not validate_result_url(url):
-        error_console.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {url}")
+        error_console.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {escape(url)}")
         return False
     try:
         command = shlex.split(url_handler)
@@ -59,12 +60,12 @@ def open_url(url: str, url_handler: str) -> bool:
         return True
     except FileNotFoundError:
         error_console.print(
-            f"[yellow]Warning:[/yellow] URL handler '{url_handler}' not found, "
+            f"[yellow]Warning:[/yellow] URL handler '{escape(url_handler)}' not found, "
             "update configuration or set --url-handler"
         )
         return False
     except subprocess.CalledProcessError as e:
-        error_console.print(f"[red]Error opening URL:[/red] {e}")
+        error_console.print(f"[red]Error opening URL:[/red] {escape(str(e))}")
         return False
 
 
@@ -96,7 +97,7 @@ def handle_results(
         if url:
             open_url(url, args.url_handler)
         else:
-            error_console.print(f"[red]Error:[/red] No URL found in result {result}")
+            error_console.print(f"[red]Error:[/red] No URL found in result {escape(str(result))}")
         return (False, results)
 
     print_results(
@@ -371,7 +372,7 @@ def main() -> None:
         error_console.print(f"Config: {args}")
 
     if getattr(cfg, "load_error", None) and not args.config and not pre_args.version:
-        error_console.print(f"[red]Error:[/red] {cfg.load_error}")
+        error_console.print(f"[red]Error:[/red] {escape(cfg.load_error)}")
         sys.exit(1)
 
     if args.config:
@@ -401,11 +402,11 @@ def main() -> None:
         try:
             subprocess.run(shlex.split(editor) + [cfg.config_file], check=True)
         except FileNotFoundError:
-            error_console.print(f"[red]Error:[/red] Editor '{editor}' not found.")
+            error_console.print(f"[red]Error:[/red] Editor '{escape(editor)}' not found.")
             error_console.print("Set the EDITOR environment variable or install an editor.")
             sys.exit(1)
         except subprocess.CalledProcessError as e:
-            error_console.print(f"[red]Error opening editor:[/red] {e}")
+            error_console.print(f"[red]Error opening editor:[/red] {escape(str(e))}")
             sys.exit(1)
         sys.exit(0)
     if args.version:
@@ -425,7 +426,7 @@ def main() -> None:
 
     if not validate_url_syntax(args.searxng_url):
         error_console.print(
-            f"[red]Error:[/red] Invalid SearXNG instance URL: {args.searxng_url}. "
+            f"[red]Error:[/red] Invalid SearXNG instance URL: {escape(args.searxng_url)}. "
             "URL must start with http:// or https:// followed by a hostname."
         )
         sys.exit(1)
@@ -470,7 +471,7 @@ def main() -> None:
 
     if args.url_handler and not validate_url_handler(args.url_handler):
         error_console.print(
-            f"[yellow]Warning:[/yellow] The url-handler command '{args.url_handler}' is not found or not executable."
+            f"[yellow]Warning:[/yellow] The url-handler command '{escape(args.url_handler)}' is not found or not executable."
         )
         error_console.print("Make sure the command exists in your PATH or provide a full path to the executable.")
         error_console.print(
@@ -479,7 +480,7 @@ def main() -> None:
     if args.secondary_url_handler and not validate_url_handler(args.secondary_url_handler):
         error_console.print(
             f"[yellow]Warning:[/yellow] The secondary-url-handler command "
-            f"'{args.secondary_url_handler}' is not found or not executable."
+            f"'{escape(args.secondary_url_handler)}' is not found or not executable."
         )
         error_console.print("Make sure the command exists in your PATH or provide a full path to the executable.")
         error_console.print(
@@ -504,7 +505,7 @@ def main() -> None:
         try:
             engines = searxng.engines()
         except SearXNGError as e:
-            error_console.print(f"[red]Error:[/red] {e}")
+            error_console.print(f"[red]Error:[/red] {escape(str(e))}")
             sys.exit(1)
 
         table = Table()
@@ -526,10 +527,10 @@ def main() -> None:
                     reliability = f"[green]{r}[/green]"
 
             table.add_row(
-                engine["name"] + (f" [red]({engine['errors']})[red]" if engine["errors"] else ""),
-                engine["url"],
-                " ".join(engine["bangs"]),
-                " ".join(engine["categories"]),
+                escape(engine["name"]) + (f" [red]({escape(str(engine['errors']))})[red]" if engine["errors"] else ""),
+                escape(engine["url"]),
+                escape(" ".join(engine["bangs"])),
+                escape(" ".join(engine["categories"])),
                 reliability,
             )
         console.print(table)
@@ -538,7 +539,7 @@ def main() -> None:
         try:
             categories = searxng.categories()
         except SearXNGError as e:
-            error_console.print(f"[red]Error:[/red] {e}")
+            error_console.print(f"[red]Error:[/red] {escape(str(e))}")
             sys.exit(1)
         table = Table(leading=True)
         table.add_column("Category", style="cyan", no_wrap=True)
@@ -546,7 +547,7 @@ def main() -> None:
         for category in categories.keys():
             c = list(categories[category])
             c.sort()
-            table.add_row(category, ",".join(c))
+            table.add_row(escape(category), escape(",".join(c)))
         console.print(table)
         sys.exit(0)
 

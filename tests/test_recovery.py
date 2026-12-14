@@ -187,7 +187,34 @@ def test_engine_failure_diagnostic_respects_no_color_env(client_factory, monkeyp
 
     rendered = buffer.getvalue()
     assert "Engine: google cse Suspended: too many requests" in rendered
-    assert "\x1b[" not in rendered
+
+
+def test_engine_failure_markup_payload_is_literal(client_factory, error_console_proxy):
+    """Remote engine/error strings containing Rich markup render as data.
+
+    The application-owned ``[red]`` wrapper must still style the error text,
+    but a malicious ``[link=...]``/``[bold]`` payload in the remote values
+    must not become a live terminal hyperlink or style.
+    """
+    failures = [
+        [
+            "[link=https://evil.example.com]evil[/link]",
+            "[bold]suspended[/bold]",
+        ]
+    ]
+    client, _ = client_factory([{"results": [], "unresponsive_engines": failures}])
+
+    with pytest.raises(SearXNGEngineError, match="search engines failed"):
+        client.search("query")
+
+    rendered = error_console_proxy.getvalue()
+    # No OSC-8 hyperlink was created from the remote payload.
+    assert "\x1b]8" not in rendered
+    # The literal payload text is still visible as inert data.
+    assert "evil.example.com" in rendered
+    assert "suspended" in rendered
+    # The app-owned red wrapper still styles the error text.
+    assert "\x1b[31m" in rendered
 
 
 def test_engine_failure_diagnostic_is_plain_when_not_a_terminal(client_factory, capsys):

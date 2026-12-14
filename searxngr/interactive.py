@@ -4,6 +4,7 @@ import textwrap
 
 import pyperclip
 from html2text import html2text
+from rich.markup import escape
 from rich.prompt import Prompt
 
 from .client import SearXNGClient
@@ -103,7 +104,7 @@ def interactive_loop(
                     try:
                         pyperclip.copy(url)
                     except pyperclip.PyperclipException as exc:
-                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {exc}")
+                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {escape(str(exc))}")
                 else:
                     terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             else:
@@ -131,7 +132,7 @@ def interactive_loop(
                     try:
                         pyperclip.copy(content)
                     except pyperclip.PyperclipException as exc:
-                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {exc}")
+                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {escape(str(exc))}")
                 else:
                     terminal.error.print("No content found for the selected result.")
             else:
@@ -177,7 +178,7 @@ def interactive_loop(
             normalized_time_range = normalize_time_range(time_range)
             if normalized_time_range is None:
                 terminal.error.print(
-                    f"[red]Error:[/red] Invalid time range '{time_range}'. Use one of: {', '.join(TIME_RANGE_OPTIONS)}"
+                    f"[red]Error:[/red] Invalid time range '{escape(time_range)}'. Use one of: {', '.join(TIME_RANGE_OPTIONS)}"
                 )
                 continue
             args.time_range = normalized_time_range
@@ -187,13 +188,13 @@ def interactive_loop(
             safe_search_filter = new_query[2:].strip()
             if safe_search_filter not in SAFE_SEARCH_OPTIONS:
                 terminal.error.print(
-                    f"[red]Error:[/red] Invalid safe search filter '{safe_search_filter}'. "
+                    f"[red]Error:[/red] Invalid safe search filter '{escape(safe_search_filter)}'. "
                     f"Use one of: {', '.join(SAFE_SEARCH_OPTIONS.keys())}"
                 )
                 continue
             else:
                 args.safe_search = safe_search_filter
-                console.print(f"[green]Safe search filter set to:[/green] {safe_search_filter}")
+                console.print(f"[green]Safe search filter set to:[/green] {escape(safe_search_filter)}")
                 session.reset()
                 break
         elif new_query.strip() == "e" or new_query.strip().startswith("e "):
@@ -223,7 +224,7 @@ def interactive_loop(
                     engines_to_add.extend(valid_add)
                     if invalid_add:
                         terminal.error.print(
-                            f"[yellow]Warning:[/yellow] Invalid engines to add: {', '.join(invalid_add)}"
+                            f"[yellow]Warning:[/yellow] Invalid engines to add: {escape(', '.join(invalid_add))}"
                         )
 
                 if to_remove:
@@ -231,7 +232,7 @@ def interactive_loop(
                     engines_to_remove.extend(valid_remove)
                     if invalid_remove:
                         terminal.error.print(
-                            f"[yellow]Warning:[/yellow] Invalid engines to remove: {', '.join(invalid_remove)}"
+                            f"[yellow]Warning:[/yellow] Invalid engines to remove: {escape(', '.join(invalid_remove))}"
                         )
 
                 if engines_to_add or engines_to_remove:
@@ -244,7 +245,7 @@ def interactive_loop(
                             current_engines.append(engine)
 
                     args.engines = current_engines
-                    console.print(f"[green]Engines updated:[/green] {', '.join(current_engines)}")
+                    console.print(f"[green]Engines updated:[/green] {escape(', '.join(current_engines))}")
                 else:
                     terminal.error.print("[yellow]Warning:[/yellow] No valid engines to add or remove")
             else:
@@ -253,10 +254,10 @@ def interactive_loop(
 
                     if valid_engines:
                         args.engines = valid_engines
-                        console.print(f"[green]Engines set to:[/green] {', '.join(valid_engines)}")
+                        console.print(f"[green]Engines set to:[/green] {escape(', '.join(valid_engines))}")
                         if invalid_engines:
                             terminal.error.print(
-                                f"[yellow]Warning:[/yellow] Invalid engines ignored: {', '.join(invalid_engines)}"
+                                f"[yellow]Warning:[/yellow] Invalid engines ignored: {escape(', '.join(invalid_engines))}"
                             )
                     else:
                         terminal.error.print(
@@ -341,7 +342,7 @@ def interactive_loop(
                 continue
             if index.isdigit() and int(index) in range(1, len(results) + 1):
                 index = int(index) - 1
-                console.print(json.dumps(results[index], indent=2, ensure_ascii=False))
+                console.print(json.dumps(results[index], indent=2, ensure_ascii=False), markup=False)
             else:
                 terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
