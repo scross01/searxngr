@@ -187,7 +187,7 @@ class TestMainValidation:
             with pytest.raises(SystemExit) as exit_info:
                 main()
             assert exit_info.value.code == 1
-        assert "Invalid SearXNG instance URL" in capsys.readouterr().out
+        assert "Invalid SearXNG instance URL" in capsys.readouterr().err
 
     def test_main_accepts_valid_url_syntax(self, tmp_path):
         """A syntactically valid URL passes startup validation and proceeds
@@ -233,4 +233,4 @@ class TestMainValidation:
                 with pytest.raises(SystemExit) as exit_info:
                     main()
             assert exit_info.value.code == 1
-        assert "Invalid category 'genral'" in capsys.readouterr().out
+        assert "Invalid category 'genral'" in capsys.readouterr().err

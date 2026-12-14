@@ -861,12 +861,12 @@ class TestInteractive:
                 )
         assert mock_args.max_content_words == 128
 
-    def test_debug_toggle_flips_module_state(self):
-        """d flips the module-level DEBUG flag used by the formatter"""
-        import searxngr.interactive as interactive_module
+    def test_debug_toggle_flips_terminal_state(self):
+        """d flips the shared terminal debug state used by the formatter"""
+        from searxngr.console import terminal
 
         mock_args = MockArgs()
-        original = interactive_module.DEBUG
+        original = terminal.debug
         try:
             with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
                 mock_prompt.side_effect = ["d", "q"]
@@ -880,9 +880,9 @@ class TestInteractive:
                         pageno=1,
                         searxng=MagicMock(),
                     )
-            assert interactive_module.DEBUG is (not original)
+            assert terminal.debug is (not original)
         finally:
-            interactive_module.DEBUG = original
+            terminal.debug = original
 
     # ------------------------------------------------------------------
     # JSON peek (j N) — plan 008
@@ -915,7 +915,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["j 99", "q"]
 
-            with patch("searxngr.interactive.console") as mock_console:
+            with patch("searxngr.interactive.terminal.error") as mock_error:
                 with pytest.raises(SystemExit):
                     run_interactive_loop(
                         mock_args,
@@ -925,10 +925,7 @@ class TestInteractive:
                         pageno=1,
                         searxng=MagicMock(),
                     )
-            assert (
-                any(call.calls and "Invalid index" in str(call) for call in [mock_console.print.call_args])
-                or mock_console.print.call_args is not None
-            )
+            mock_error.print.assert_any_call("[red]Error:[/red] Invalid index specified.")
 
     # ------------------------------------------------------------------
     # Interrupt handling — plan 008 (pins existing behavior)

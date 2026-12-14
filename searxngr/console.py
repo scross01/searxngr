@@ -21,6 +21,10 @@ class InteractiveConsole(Console):
             self._session = PromptSession(history=self._history)
         return self._session
 
+    def seed_history(self, values: list[str]) -> None:
+        self._history = InMemoryHistory(values)
+        self._session = None
+
     def input(
         self,
         prompt: str = "",
@@ -45,3 +49,32 @@ class InteractiveConsole(Console):
         else:
             result = self.session.prompt(message)
         return result
+
+
+class TerminalState:
+    def __init__(self) -> None:
+        self.result = InteractiveConsole()
+        self.error = Console(stderr=True)
+        self.debug = False
+
+    def configure(
+        self,
+        *,
+        history: list[str] | None = None,
+        no_color: bool = False,
+        debug: bool | None = None,
+    ) -> None:
+        if history is not None:
+            self.result.seed_history(history)
+        if no_color:
+            self.result.no_color = True
+            self.error.no_color = True
+        if debug is not None:
+            self.debug = debug
+
+    def toggle_debug(self) -> bool:
+        self.debug = not self.debug
+        return self.debug
+
+
+terminal = TerminalState()

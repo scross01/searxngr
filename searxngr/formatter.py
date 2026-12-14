@@ -7,7 +7,8 @@ from babel.dates import format_date
 from dateutil.parser import parse
 from html2text import html2text
 
-from .constants import DEBUG, MAX_CONTENT_WORDS, console
+from .console import terminal
+from .constants import MAX_CONTENT_WORDS, console
 
 
 def print_results(
@@ -60,7 +61,7 @@ def print_results(
                     parsed_date = parse(date_str)
                     published_date = format_date(parsed_date)
             except Exception as e:
-                if DEBUG:
+                if terminal.debug:
                     console.print(f"[dim]Error parsing date: {e}[/dim]")
 
         console.print(

@@ -7,8 +7,8 @@ from html2text import html2text
 from rich.prompt import Prompt
 
 from .client import SearXNGClient
+from .console import terminal
 from .constants import (
-    DEBUG,
     SAFE_SEARCH_OPTIONS,
     TIME_RANGE_OPTIONS,
     TIME_RANGE_SHORT_OPTIONS,
@@ -71,12 +71,12 @@ def interactive_loop(
 
                 open_url(url, args.url_handler)
             else:
-                console.print("[red]Error:[/red] No URL found for the selected result.")
+                terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             continue
         elif new_query.strip() == "o" or new_query.strip().startswith("o "):
             index = new_query[2:].strip()
             if not index:
-                console.print("[red]Error:[/red] No index specified. Usage: o <number>")
+                terminal.error.print("[red]Error:[/red] No index specified. Usage: o <number>")
                 continue
             if index.isdigit() and int(index) in range(1, len(results) + 1):
                 index = int(index) - 1
@@ -87,14 +87,14 @@ def interactive_loop(
                     handler = args.secondary_url_handler if args.secondary_url_handler else args.url_handler
                     open_url(url, handler)
                 else:
-                    console.print("[red]Error:[/red] No URL found for the selected result.")
+                    terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             else:
-                console.print("[red]Error:[/red] Invalid index specified.")
+                terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() == "c" or new_query.strip().startswith("c "):
             index = new_query[2:].strip()
             if not index:
-                console.print("[red]Error:[/red] No index specified. Usage: c <number>")
+                terminal.error.print("[red]Error:[/red] No index specified. Usage: c <number>")
                 continue
             if index.isdigit() and int(index) in range(1, len(results) + 1):
                 result = results[int(index) - 1]
@@ -102,14 +102,14 @@ def interactive_loop(
                 if url:
                     pyperclip.copy(url)
                 else:
-                    console.print("[red]Error:[/red] No URL found for the selected result.")
+                    terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             else:
-                console.print("[red]Error:[/red] Invalid index specified.")
+                terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() == "C" or new_query.strip().startswith("C "):
             index = new_query[2:].strip()
             if not index:
-                console.print("[red]Error:[/red] No index specified. Usage: C <number>")
+                terminal.error.print("[red]Error:[/red] No index specified. Usage: C <number>")
                 continue
             if index.isdigit() and int(index) in range(1, len(results) + 1):
                 result = results[int(index) - 1]
@@ -129,7 +129,7 @@ def interactive_loop(
                 else:
                     console.print("No content found for the selected result.")
             else:
-                console.print("[red]Error:[/red] Invalid index specified.")
+                terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() == "n":
             action = session.next_page()
@@ -169,7 +169,7 @@ def interactive_loop(
         elif new_query.strip() == "t" or new_query.strip().startswith("t "):
             time_range = new_query[2:].strip()
             if time_range not in TIME_RANGE_OPTIONS and time_range not in TIME_RANGE_SHORT_OPTIONS:
-                console.print(
+                terminal.error.print(
                     f"[red]Error:[/red] Invalid time range '{time_range}'. Use one of: {', '.join(TIME_RANGE_OPTIONS)}"
                 )
                 continue
@@ -185,7 +185,7 @@ def interactive_loop(
         elif new_query.strip() == "F" or new_query.strip().startswith("F "):
             safe_search_filter = new_query[2:].strip()
             if safe_search_filter not in SAFE_SEARCH_OPTIONS:
-                console.print(
+                terminal.error.print(
                     f"[red]Error:[/red] Invalid safe search filter '{safe_search_filter}'. "
                     f"Use one of: {', '.join(SAFE_SEARCH_OPTIONS.keys())}"
                 )
@@ -200,13 +200,15 @@ def interactive_loop(
 
             engine_input = new_query[2:].strip()
             if not engine_input:
-                console.print("[red]Error:[/red] No engine names specified. Usage: 'e +engine1 -engine2 engine3'")
+                terminal.error.print(
+                    "[red]Error:[/red] No engine names specified. Usage: 'e +engine1 -engine2 engine3'"
+                )
                 continue
 
             to_add, to_remove, replacement_list, has_modifiers = parse_engine_command(engine_input)
 
             if has_modifiers and replacement_list:
-                console.print("[yellow]Warning:[/yellow] Plain engine names ignored when using + or - prefixes")
+                terminal.error.print("[yellow]Warning:[/yellow] Plain engine names ignored when using + or - prefixes")
                 replacement_list = []
 
             current_engines = args.engines.copy() if args.engines else []
@@ -219,13 +221,15 @@ def interactive_loop(
                     valid_add, invalid_add = validate_engines(to_add, searxng)
                     engines_to_add.extend(valid_add)
                     if invalid_add:
-                        console.print(f"[yellow]Warning:[/yellow] Invalid engines to add: {', '.join(invalid_add)}")
+                        terminal.error.print(
+                            f"[yellow]Warning:[/yellow] Invalid engines to add: {', '.join(invalid_add)}"
+                        )
 
                 if to_remove:
                     valid_remove, invalid_remove = validate_engines(to_remove, searxng)
                     engines_to_remove.extend(valid_remove)
                     if invalid_remove:
-                        console.print(
+                        terminal.error.print(
                             f"[yellow]Warning:[/yellow] Invalid engines to remove: {', '.join(invalid_remove)}"
                         )
 
@@ -241,7 +245,7 @@ def interactive_loop(
                     args.engines = current_engines
                     console.print(f"[green]Engines updated:[/green] {', '.join(current_engines)}")
                 else:
-                    console.print("[yellow]Warning:[/yellow] No valid engines to add or remove")
+                    terminal.error.print("[yellow]Warning:[/yellow] No valid engines to add or remove")
             else:
                 if replacement_list:
                     valid_engines, invalid_engines = validate_engines(replacement_list, searxng)
@@ -250,13 +254,15 @@ def interactive_loop(
                         args.engines = valid_engines
                         console.print(f"[green]Engines set to:[/green] {', '.join(valid_engines)}")
                         if invalid_engines:
-                            console.print(
+                            terminal.error.print(
                                 f"[yellow]Warning:[/yellow] Invalid engines ignored: {', '.join(invalid_engines)}"
                             )
                     else:
-                        console.print("[yellow]Warning:[/yellow] No valid engines provided, keeping current selection")
+                        terminal.error.print(
+                            "[yellow]Warning:[/yellow] No valid engines provided, keeping current selection"
+                        )
                 else:
-                    console.print("[yellow]Warning:[/yellow] No engines specified")
+                    terminal.error.print("[yellow]Warning:[/yellow] No engines specified")
 
             continue
         elif new_query.strip().startswith("site:"):
@@ -298,7 +304,7 @@ def interactive_loop(
         elif new_query.strip() == "m" or new_query.strip().startswith("m "):
             max_words_str = new_query[2:].strip()
             if not max_words_str:
-                console.print("[red]Error:[/red] No max words value specified. Usage: m <number>")
+                terminal.error.print("[red]Error:[/red] No max words value specified. Usage: m <number>")
                 continue
             try:
                 max_words = int(max_words_str)
@@ -315,23 +321,22 @@ def interactive_loop(
                 )
                 continue
             except ValueError:
-                console.print("[red]Error:[/red] Invalid value. Please enter a non-negative integer.")
+                terminal.error.print("[red]Error:[/red] Invalid value. Please enter a non-negative integer.")
             continue
         elif new_query.strip() == "d":
-            global DEBUG
-            DEBUG = not DEBUG
-            console.print(f"Debug mode {'enabled' if DEBUG else 'disabled'}")
+            debug_enabled = terminal.toggle_debug()
+            console.print(f"Debug mode {'enabled' if debug_enabled else 'disabled'}")
             continue
         elif new_query.strip() == "j" or new_query.strip().startswith("j "):
             index = new_query[2:].strip()
             if not index:
-                console.print("[red]Error:[/red] No index specified. Usage: j <number>")
+                terminal.error.print("[red]Error:[/red] No index specified. Usage: j <number>")
                 continue
             if index.isdigit() and int(index) in range(1, len(results) + 1):
                 index = int(index) - 1
                 console.print(json.dumps(results[index], indent=2, ensure_ascii=False))
             else:
-                console.print("[red]Error:[/red] Invalid index specified.")
+                terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() != "":
             session.reset(new_query.strip())

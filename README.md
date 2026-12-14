@@ -212,6 +212,10 @@ A reachable SearXNG server with JSON output enabled is still required. Enable
 multiple working engines on that server so one blocked engine does not disable
 all searches; the CLI does not bypass CAPTCHAs or change servers automatically.
 
+Warnings and errors are written to stderr while result tables and JSON remain
+on stdout. Use `--nocolor` or set `NO_COLOR` to disable color in both result and
+diagnostic output.
+
 ```shell
 searxngr --json --retries 2 'search query'
 ```

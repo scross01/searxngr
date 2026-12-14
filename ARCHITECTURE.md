@@ -83,12 +83,12 @@ Dynamically discovers and manages search engines:
 
 ### 5. Console Interface (`searxngr/console.py`)
 
-Provides enhanced terminal interaction:
+Provides terminal ownership and interaction primitives:
 
-- Rich console formatting
-- Command history navigation
-- Password input support
-- Interactive engine management
+- `terminal` singleton owns the result `InteractiveConsole`, stderr diagnostic `Console`, live debug state, prompt-history seeding, and no-color policy.
+- Rich prompt markup is rendered through prompt_toolkit while preserving lazy command history.
+- Password input and terminal-width helpers live with the console adapter.
+- Client/CLI diagnostics use `terminal.error`; normal results, tables, JSON, and interactive content use the result console.
 
 ### 6. Result Formatter (`searxngr/formatter.py`)
 

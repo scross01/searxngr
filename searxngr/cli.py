@@ -17,7 +17,7 @@ from .client import (
     error_console,
 )
 from .config import SearxngrConfig
-from .console import InteractiveConsole as Console
+from .console import terminal
 from .constants import (
     SAFE_SEARCH_OPTIONS,
     SEARXNG_CATEGORIES,
@@ -46,7 +46,7 @@ def open_url(url: str, url_handler: str) -> bool:
     from .constants import validate_result_url
 
     if not validate_result_url(url):
-        console.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {url}")
+        error_console.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {url}")
         return False
     try:
         command = shlex.split(url_handler)
@@ -54,13 +54,13 @@ def open_url(url: str, url_handler: str) -> bool:
         subprocess.run(command, check=True)
         return True
     except FileNotFoundError:
-        console.print(
+        error_console.print(
             f"[yellow]Warning:[/yellow] URL handler '{url_handler}' not found, "
             "update configuration or set --url-handler"
         )
         return False
     except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error opening URL:[/red] {e}")
+        error_console.print(f"[red]Error opening URL:[/red] {e}")
         return False
 
 
@@ -83,7 +83,7 @@ def handle_results(
         if url:
             open_url(url, args.url_handler)
         else:
-            console.print("[red]Error:[/red] No URL found in result")
+            error_console.print("[red]Error:[/red] No URL found in result")
         return (False, results)
 
     if args.lucky:
@@ -92,7 +92,7 @@ def handle_results(
         if url:
             open_url(url, args.url_handler)
         else:
-            console.print(f"[red]Error:[/red] No URL found in result {result}")
+            error_console.print(f"[red]Error:[/red] No URL found in result {result}")
         return (False, results)
 
     print_results(
@@ -362,14 +362,9 @@ def main() -> None:
     if hasattr(args, "query_opt") and args.query_opt:
         query = args.query_opt
 
-    global console
-    if args.nocolor:
-        console = Console(history=[query], color_system=None, force_terminal=True)
-    else:
-        console = Console(history=[query])
-
-    debug_enabled = args.debug
-    error_console.print(f"Config: {args}") if debug_enabled else None
+    terminal.configure(history=[query], no_color=args.nocolor, debug=args.debug)
+    if terminal.debug:
+        error_console.print(f"Config: {args}")
 
     if args.config:
         if not os.path.exists(cfg.config_file):
@@ -391,18 +386,18 @@ def main() -> None:
             if fallback and shutil.which(fallback):
                 editor = fallback
             else:
-                console.print(
+                error_console.print(
                     "[red]Error:[/red] No editor found. Set $EDITOR environment variable or install an editor."
                 )
                 sys.exit(1)
         try:
             subprocess.run(shlex.split(editor) + [cfg.config_file], check=True)
         except FileNotFoundError:
-            console.print(f"[red]Error:[/red] Editor '{editor}' not found.")
-            console.print("Set the EDITOR environment variable or install an editor.")
+            error_console.print(f"[red]Error:[/red] Editor '{editor}' not found.")
+            error_console.print("Set the EDITOR environment variable or install an editor.")
             sys.exit(1)
         except subprocess.CalledProcessError as e:
-            console.print(f"[red]Error opening editor:[/red] {e}")
+            error_console.print(f"[red]Error opening editor:[/red] {e}")
             sys.exit(1)
         sys.exit(0)
     if args.version:
@@ -413,25 +408,27 @@ def main() -> None:
         sys.exit(0)
 
     if not args.searxng_url:
-        console.print("[red]Error:[/red] No SearXNG instance URL set. Use --searxng-url or run `searxngr --config`")
-        console.print("Run `searxngr --help` for more options")
+        error_console.print(
+            "[red]Error:[/red] No SearXNG instance URL set. Use --searxng-url or run `searxngr --config`"
+        )
+        error_console.print("Run `searxngr --help` for more options")
         sys.exit(1)
     from .constants import validate_url_syntax
 
     if not validate_url_syntax(args.searxng_url):
-        console.print(
+        error_console.print(
             f"[red]Error:[/red] Invalid SearXNG instance URL: {args.searxng_url}. "
             "URL must start with http:// or https:// followed by a hostname."
         )
         sys.exit(1)
     if args.safe_search and args.safe_search not in SAFE_SEARCH_OPTIONS:
-        console.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
+        error_console.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
         sys.exit(1)
     if args.news and args.videos:
-        console.print("[red]Error:[/red] You can only use one of --news or --videos at a time.")
+        error_console.print("[red]Error:[/red] You can only use one of --news or --videos at a time.")
         sys.exit(1)
     if args.time_range and args.time_range not in set(TIME_RANGE_OPTIONS).union(TIME_RANGE_SHORT_OPTIONS):
-        console.print(
+        error_console.print(
             "[red]Error:[/red] Invalid time range format. Use 'd', 'day', 'w', 'week', 'm', 'month', or 'y', 'year'"
         )
         sys.exit(1)
@@ -499,7 +496,7 @@ def main() -> None:
         try:
             engines = searxng.engines()
         except SearXNGError as e:
-            console.print(f"[red]Error:[/red] {e}")
+            error_console.print(f"[red]Error:[/red] {e}")
             sys.exit(1)
 
         table = Table()
@@ -533,7 +530,7 @@ def main() -> None:
         try:
             categories = searxng.categories()
         except SearXNGError as e:
-            console.print(f"[red]Error:[/red] {e}")
+            error_console.print(f"[red]Error:[/red] {e}")
             sys.exit(1)
         table = Table(leading=True)
         table.add_column("Category", style="cyan", no_wrap=True)

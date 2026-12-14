@@ -10,7 +10,7 @@ class TestOpenUrl:
     """Test open_url function"""
 
     @patch("searxngr.cli.subprocess.run")
-    @patch("searxngr.cli.console")
+    @patch("searxngr.cli.error_console")
     def test_open_url_success(self, mock_console, mock_run):
         """Test open_url succeeds with valid handler and URL"""
         mock_run.return_value = MagicMock()
@@ -19,7 +19,7 @@ class TestOpenUrl:
         mock_run.assert_called_once()
 
     @patch("searxngr.cli.subprocess.run")
-    @patch("searxngr.cli.console")
+    @patch("searxngr.cli.error_console")
     def test_open_url_file_not_found(self, mock_console, mock_run):
         """Test open_url handles FileNotFoundError"""
         mock_run.side_effect = FileNotFoundError("Command not found")
@@ -31,7 +31,7 @@ class TestOpenUrl:
         assert "not found" in call_args.lower()
 
     @patch("searxngr.cli.subprocess.run")
-    @patch("searxngr.cli.console")
+    @patch("searxngr.cli.error_console")
     def test_open_url_called_process_error(self, mock_console, mock_run):
         """Test open_url handles CalledProcessError"""
         mock_run.side_effect = subprocess.CalledProcessError(1, "cmd")
@@ -43,7 +43,7 @@ class TestOpenUrl:
 
     @patch("searxngr.cli.shlex.split")
     @patch("searxngr.cli.subprocess.run")
-    @patch("searxngr.cli.console")
+    @patch("searxngr.cli.error_console")
     def test_open_url_command_constructed_correctly(self, mock_console, mock_run, mock_split):
         """Test open_url constructs command correctly"""
         mock_split.return_value = ["open"]
@@ -56,7 +56,7 @@ class TestOpenUrl:
 
     @pytest.mark.parametrize("url", ["file:///etc/passwd", "--some-flag", "magnet:?xt=urn:btih:xyz", ""])
     @patch("searxngr.cli.subprocess.run")
-    @patch("searxngr.cli.console")
+    @patch("searxngr.cli.error_console")
     def test_open_url_refuses_non_http_urls(self, mock_console, mock_run, url):
         """Remote result URLs outside the http(s) allowlist are refused
         before any process is spawned"""

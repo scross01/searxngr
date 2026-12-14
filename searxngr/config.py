@@ -9,6 +9,7 @@ import textwrap
 import httpx
 from xdg_base_dirs import xdg_config_home
 
+from .console import terminal
 from .constants import (
     CONFIG_FILE,
     ENGINES,
@@ -168,7 +169,7 @@ class SearxngrConfig:
         try:
             return parser["searxngr"][key] if "searxngr" in parser and key in parser["searxngr"] else default
         except (ValueError, KeyError) as ve:
-            console.print(
+            terminal.error.print(
                 f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
             )
             return default
@@ -177,7 +178,7 @@ class SearxngrConfig:
         try:
             return int(parser["searxngr"][key]) if "searxngr" in parser and key in parser["searxngr"] else default
         except (ValueError, KeyError) as ve:
-            console.print(
+            terminal.error.print(
                 f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
             )
             return default
@@ -186,7 +187,7 @@ class SearxngrConfig:
         try:
             return float(parser["searxngr"][key]) if "searxngr" in parser and key in parser["searxngr"] else default
         except (ValueError, KeyError) as ve:
-            console.print(
+            terminal.error.print(
                 f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
             )
             return default
@@ -198,7 +199,7 @@ class SearxngrConfig:
             )
             return result if result else default
         except (ValueError, KeyError) as ve:
-            console.print(
+            terminal.error.print(
                 f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
             )
             return default
@@ -206,7 +207,7 @@ class SearxngrConfig:
     @classmethod
     def validate_category(cls, category: str) -> bool:
         if category not in SEARXNG_CATEGORIES:
-            console.print(
+            terminal.error.print(
                 f"[red]Error:[/red] Invalid category '{category}'. "
                 f"Supported categories are: {', '.join(SEARXNG_CATEGORIES)}"
             )

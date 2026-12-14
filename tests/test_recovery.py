@@ -64,6 +64,7 @@ def error_console_proxy(monkeypatch):
 
     import searxngr.client as client_module
 
+    monkeypatch.delenv("NO_COLOR", raising=False)
     buffer = io.StringIO()
     forced = Console(file=buffer, stderr=True, force_terminal=True, color_system="truecolor")
     monkeypatch.setattr(client_module, "error_console", forced)
@@ -165,6 +166,28 @@ def test_engine_failure_diagnostic_is_red_on_stderr(client_factory, error_consol
     assert "Engine: google cse \x1b[31mSuspended: too many requests\x1b[0m" in rendered
     # Markup is parsed, not printed literally.
     assert "[red]" not in rendered
+
+
+def test_engine_failure_diagnostic_respects_no_color_env(client_factory, monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+
+    from rich.console import Console
+
+    import searxngr.client as client_module
+
+    buffer = io.StringIO()
+    no_color_console = Console(file=buffer, stderr=True, force_terminal=True)
+    monkeypatch.setattr(client_module, "error_console", no_color_console)
+
+    failures = [["google cse", "Suspended: too many requests"]]
+    client, _ = client_factory([{"results": [], "unresponsive_engines": failures}])
+
+    with pytest.raises(SearXNGEngineError, match="search engines failed"):
+        client.search("query")
+
+    rendered = buffer.getvalue()
+    assert "Engine: google cse Suspended: too many requests" in rendered
+    assert "\x1b[" not in rendered
 
 
 def test_engine_failure_diagnostic_is_plain_when_not_a_terminal(client_factory, capsys):

@@ -4,8 +4,8 @@ from typing import Any
 from urllib.parse import urlencode
 
 import httpx
-from rich.console import Console
 
+from .console import terminal
 from .constants import (
     PREFERENCES_URL_PATH,
     SAFE_SEARCH_OPTIONS,
@@ -14,7 +14,7 @@ from .constants import (
 from .engines import extract_engines_from_preferences
 
 # Diagnostics must not corrupt machine-readable JSON on stdout.
-error_console = Console(stderr=True)
+error_console = terminal.error
 
 
 class SearXNGError(Exception):

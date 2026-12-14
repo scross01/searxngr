@@ -8,6 +8,9 @@
 - Fixed interactive pagination skipping a server page after local results were
   exhausted; `--num 0` now displays the returned server-default page instead of
   an empty result slice.
+- Shared terminal state now keeps debug toggles live across the CLI,
+  interactive prompt, and formatter; URL/config/startup diagnostics route to
+  stderr, and `--nocolor` applies to both result and error output.
 
 ## 0.9.1
 
