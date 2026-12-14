@@ -205,10 +205,12 @@ return the results to integrate `searxngr` into pipelines or other commands
 searxngr --json 'C++ & C# differences' > results.json
 ```
 
-JSON mode returns one server page. Search diagnostics go to stderr; a failed
-search with no results exits nonzero, while a successful search with no matches
-returns `[]`. Partial results are retained when other engines fail. Interactive
-prompting is disabled when stdin or stdout is not a terminal (or pass `--np`).
+JSON mode returns one server page; `-n`/pagination options control text
+display and do not aggregate multiple JSON pages (there is no JSON page
+cursor). Search diagnostics go to stderr; a failed search with no results
+exits nonzero, while a successful search with no matches returns `[]`.
+Partial results are retained when other engines fail. Interactive prompting
+is disabled when stdin or stdout is not a terminal (or pass `--np`).
 
 A reachable SearXNG server with JSON output enabled is still required. Enable
 multiple working engines on that server so one blocked engine does not disable
@@ -271,7 +273,9 @@ options:
   --retries {0,1,2,3,4,5}
                         retries per request for transient transport/5xx
                         failures (default: 2)
-  --json                output the search results in JSON format and exit
+  --json                output one server page of search results in JSON
+                        format and exit (pagination options do not aggregate
+                        multiple JSON pages)
   -l LANGUAGE, --language LANGUAGE
                         search results in a specific language (e.g., 'en',
                         'de', 'fr')
@@ -283,8 +287,9 @@ options:
   --nocolor             disable colored output
   --np, --noprompt      just search and exit, do not prompt
   --noua                disable user agent
-  -n N, --num N         show N results per page (default: 10); N=0 uses the
-                        servers default per page
+  -n N, --num N         show N results per page in text mode (default: 10);
+                        N=0 uses the servers default per page; --json always
+                        returns one server page
   --safe-search FILTER  Filter results for safe search. Use 'none',
                         'moderate', or 'strict' (default: strict)
   -w SITE, --site SITE  search sites using site: operator

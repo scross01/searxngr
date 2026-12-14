@@ -203,7 +203,7 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     parser.add_argument(
         "--json",
         action="store_true",
-        help="output the search results in JSON format and exit",
+        help="output one server page of search results in JSON format and exit (pagination options do not aggregate multiple JSON pages)",
     )
     parser.add_argument(
         "-l",
@@ -259,7 +259,7 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
         type=non_negative_int,
         default=cfg.result_count,
         metavar="N",
-        help=f"show N results per page (default: {cfg.result_count}); N=0 uses the servers default per page",
+        help=f"show N results per page in text mode (default: {cfg.result_count}); N=0 uses the servers default per page; --json always returns one server page",
     )
     parser.add_argument(
         "--safe-search",

@@ -137,6 +137,14 @@ class TestCreateParser:
         args = parser.parse_args(["--json"])
         assert args.json is True
 
+    def test_help_states_json_one_page_contract(self, mock_config):
+        """--json and -n help state that JSON always returns one server page"""
+        parser = create_parser(mock_config)
+        help_text = " ".join(parser.format_help().split())
+        assert "output one server page of search results in JSON format" in help_text
+        assert "pagination options do not aggregate multiple JSON pages" in help_text
+        assert "--json always returns one server page" in help_text
+
     def test_create_parser_has_http_method(self, mock_config):
         """Test parser has --http-method with choices"""
         parser = create_parser(mock_config)

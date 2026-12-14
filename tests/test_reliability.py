@@ -137,6 +137,17 @@ def test_json_fetches_only_one_page(capsys):
     assert json.loads(capsys.readouterr().out) == results
 
 
+def test_json_with_large_num_still_fetches_one_page(capsys):
+    """-n does not aggregate JSON pages: one request, one array, clean streams."""
+    results = [{"url": f"https://example.com/{index}"} for index in range(10)]
+    client = run_cli(["--json", "-n", "50"], [results])
+    captured = capsys.readouterr()
+    assert client.search.call_count == 1
+    assert client.search.call_args.kwargs["pageno"] == 1
+    assert json.loads(captured.out) == results
+    assert captured.err == ""
+
+
 def test_exact_page_size_does_not_fetch_again():
     results = [{"url": f"https://example.com/{i}"} for i in range(10)]
     assert run_cli(["--np"], [results]).search.call_count == 1
