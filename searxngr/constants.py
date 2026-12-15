@@ -1,7 +1,4 @@
 from .__version__ import __version__
-from .console import terminal
-
-console = terminal.result
 
 SAMPLE_SEARXNG_URL = "https://searxng.example.com"
 SEARXNG_URL = ""
@@ -54,8 +51,3 @@ SEARXNG_CATEGORIES = [
     "files",
     "social+media",
 ]
-
-
-
-
-

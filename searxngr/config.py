@@ -24,9 +24,10 @@ from .constants import (
     SEARXNG_CATEGORIES,
     SECONDARY_URL_HANDLER,
     URL_HANDLER,
-    console,
 )
 from .validation import is_valid_safe_search
+
+console = terminal.result
 
 
 class SearxngrConfig:

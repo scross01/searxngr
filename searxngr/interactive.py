@@ -9,11 +9,13 @@ from rich.prompt import Prompt
 
 from .client import SearXNGClient
 from .console import terminal
-from .constants import SAFE_SEARCH_OPTIONS, console
+from .constants import SAFE_SEARCH_OPTIONS
 from .formatter import print_results
 from .session import SearchSession
 from .urls import open_url
 from .validation import is_valid_safe_search, resolve_time_range
+
+console = terminal.result
 
 
 def _render_results(session: SearchSession, args, start_at: int) -> None:

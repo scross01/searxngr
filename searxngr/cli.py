@@ -20,7 +20,7 @@ from .client import (
 )
 from .config import SearxngrConfig
 from .console import terminal
-from .constants import SEARXNG_CATEGORIES, TIME_RANGE_OPTIONS, URL_HANDLER, console
+from .constants import SEARXNG_CATEGORIES, TIME_RANGE_OPTIONS, URL_HANDLER
 from .formatter import print_results
 from .interactive import interactive_loop
 from .session import SearchSession
@@ -32,6 +32,8 @@ from .validation import (
     positive_finite_float,
     resolve_time_range,
 )
+
+console = terminal.result
 
 
 def parse_pre_args() -> argparse.Namespace:
