@@ -1,10 +1,9 @@
-import shlex
 import subprocess
 
 from rich.markup import escape
 
 from .console import terminal
-from .validation import validate_result_url
+from .validation import split_command, validate_result_url
 
 
 def open_url(url: str, url_handler: str) -> bool:
@@ -12,7 +11,7 @@ def open_url(url: str, url_handler: str) -> bool:
         terminal.error.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {escape(str(url))}")
         return False
     try:
-        command = shlex.split(url_handler)
+        command = split_command(url_handler)
         command.append(url)
         subprocess.run(command, check=True)
         return True

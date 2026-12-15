@@ -41,15 +41,12 @@ class TestOpenUrl:
         call_args = mock_error.print.call_args[0][0]
         assert "Error" in call_args
 
-    @patch("searxngr.urls.shlex.split")
     @patch("searxngr.urls.subprocess.run")
     @patch("searxngr.urls.terminal.error")
-    def test_open_url_command_constructed_correctly(self, mock_error, mock_run, mock_split):
+    def test_open_url_command_constructed_correctly(self, mock_error, mock_run):
         """Test open_url constructs command correctly"""
-        mock_split.return_value = ["open"]
         mock_run.return_value = MagicMock()
         open_url("https://example.com", "open")
-        mock_split.assert_called_once_with("open")
         mock_run.assert_called_once()
         called_command = mock_run.call_args[0][0]
         assert called_command == ["open", "https://example.com"]
@@ -71,3 +68,10 @@ class TestOpenUrl:
     def test_open_url_rejects_non_string_url(self, mock_error, mock_run):
         assert open_url(["https://example.com"], "open") is False
         mock_run.assert_not_called()
+
+    @patch("searxngr.urls.subprocess.run")
+    @patch("searxngr.urls.terminal.error")
+    def test_open_url_quoted_path_with_spaces(self, mock_error, mock_run):
+        result = open_url("https://example.com", '"/opt/my browser/opener"')
+        assert result is True
+        assert mock_run.call_args.args[0] == ["/opt/my browser/opener", "https://example.com"]

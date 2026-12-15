@@ -11,6 +11,7 @@ from searxngr.engines import parse_engine_command, validate_engines
 from searxngr.validation import (
     is_valid_safe_search,
     resolve_time_range,
+    split_command,
     validate_result_url,
     validate_url_handler,
     validate_url_syntax,
@@ -246,3 +247,17 @@ class TestConstants:
         assert "images" in SEARXNG_CATEGORIES
         assert "videos" in SEARXNG_CATEGORIES
         assert "science" in SEARXNG_CATEGORIES
+
+
+def test_split_command_posix(monkeypatch):
+    monkeypatch.setattr("searxngr.validation.platform.system", lambda: "Darwin")
+    assert split_command("/usr/bin/custom --flag") == ["/usr/bin/custom", "--flag"]
+
+
+def test_split_command_windows_quoted_path(monkeypatch):
+    monkeypatch.setattr("searxngr.validation.platform.system", lambda: "Windows")
+    assert split_command('"C:\\Program Files\\Firefox\\firefox.exe"') == ["C:\\Program Files\\Firefox\\firefox.exe"]
+
+
+def test_split_command_empty():
+    assert split_command("") == []

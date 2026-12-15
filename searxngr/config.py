@@ -5,6 +5,7 @@ import platform
 import shlex
 import shutil
 import stat
+import subprocess
 import sys
 import textwrap
 
@@ -26,7 +27,7 @@ from .constants import (
     SECONDARY_URL_HANDLER,
     URL_HANDLER,
 )
-from .validation import is_valid_safe_search
+from .validation import is_valid_safe_search, split_command
 
 console = terminal.result
 
@@ -102,14 +103,18 @@ class SearxngrConfig:
                 if not url_handler:
                     console.print("[red]Error:[/red] Command cannot be empty.")
                     continue
-                command_parts = shlex.split(url_handler)
+                command_parts = split_command(url_handler)
                 command = command_parts[0]
                 full_path = shutil.which(command)
                 if full_path is None:
                     console.print(f"[red]Error:[/red] Command '{command}' not found. Please enter a valid command.")
                 else:
                     if full_path != command:
-                        url_handler = url_handler.replace(command, full_path, 1)
+                        rest = command_parts[1:]
+                        if platform.system() == "Windows":
+                            url_handler = subprocess.list2cmdline([full_path, *rest])
+                        else:
+                            url_handler = " ".join([shlex.quote(full_path), *rest])
                     console.print(f"Using URL handler: {url_handler}")
                     break
 

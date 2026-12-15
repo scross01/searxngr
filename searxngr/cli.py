@@ -4,7 +4,6 @@ import json
 import os
 import platform
 import random
-import shlex
 import shutil
 import subprocess
 import sys
@@ -31,6 +30,7 @@ from .validation import (
     non_negative_int,
     positive_finite_float,
     resolve_time_range,
+    split_command,
 )
 
 console = terminal.result
@@ -390,7 +390,7 @@ def main() -> None:
                 )
                 sys.exit(1)
         try:
-            subprocess.run(shlex.split(editor) + [cfg.config_file], check=True)
+            subprocess.run(split_command(editor) + [cfg.config_file], check=True)
         except FileNotFoundError:
             error_console.print(f"[red]Error:[/red] Editor '{escape(editor)}' not found.")
             error_console.print("Set the EDITOR environment variable or install an editor.")

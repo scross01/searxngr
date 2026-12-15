@@ -1,5 +1,6 @@
 import argparse
 import math
+import platform
 import shlex
 import shutil
 from urllib.parse import urlparse
@@ -55,9 +56,21 @@ def bounded_retry_int(value: str) -> int:
     return number
 
 
+def split_command(command: str) -> list[str]:
+    """Split a configured command line, honoring the host platform's quoting."""
+    if not command:
+        return []
+    posix = platform.system() != "Windows"
+    parts = shlex.split(command, posix=posix)
+    if not posix:
+        # posix=False keeps surrounding quotes; strip one matching pair.
+        parts = [part[1:-1] if len(part) >= 2 and part[0] == part[-1] and part[0] in "\"'" else part for part in parts]
+    return parts
+
+
 def validate_url_handler(url_handler: str) -> bool:
     try:
-        command_parts = shlex.split(url_handler)
+        command_parts = split_command(url_handler)
         if not command_parts:
             return False
 
