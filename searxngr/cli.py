@@ -110,6 +110,21 @@ def handle_results(
     return (True, results)
 
 
+def format_reliability(raw) -> str | None:
+    """Render a reliability score for the engine table, tolerating junk text."""
+    if raw is None or raw == "":
+        return None
+    try:
+        score = int(raw)
+    except (TypeError, ValueError):
+        return escape(str(raw))
+    if score == 0:
+        return f"[red]{score}[/red]"
+    if score < 100:
+        return f"[yellow]{score}[/yellow]"
+    return f"[green]{score}[/green]"
+
+
 def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Perform a search using SearXNG")
     parser.add_argument(
@@ -516,18 +531,10 @@ def main() -> None:
         table.add_column("Reliability", justify="right")
 
         for engine in engines:
-            reliability = None
-            if engine["reliability"]:
-                r = int(engine["reliability"])
-                if r == 0:
-                    reliability = f"[red]{r}[/red]"
-                elif r < 100:
-                    reliability = f"[yellow]{r}[/yellow]"
-                else:
-                    reliability = f"[green]{r}[/green]"
+            reliability = format_reliability(engine["reliability"])
 
             table.add_row(
-                escape(engine["name"]) + (f" [red]({escape(str(engine['errors']))})[red]" if engine["errors"] else ""),
+                escape(engine["name"]) + (f" [red]({escape(str(engine['errors']))})[/red]" if engine["errors"] else ""),
                 escape(engine["url"]),
                 escape(" ".join(engine["bangs"])),
                 escape(" ".join(engine["categories"])),
