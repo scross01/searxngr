@@ -65,3 +65,9 @@ class TestOpenUrl:
         mock_run.assert_not_called()
         call_args = mock_error.print.call_args[0][0]
         assert "Refusing to open" in call_args
+
+    @patch("searxngr.urls.subprocess.run")
+    @patch("searxngr.urls.terminal.error")
+    def test_open_url_rejects_non_string_url(self, mock_error, mock_run):
+        assert open_url(["https://example.com"], "open") is False
+        mock_run.assert_not_called()

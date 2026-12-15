@@ -253,3 +253,8 @@ def test_config_and_cli_preserve_retry_settings(tmp_path):
 def test_invalid_retry_limits_are_rejected(retries):
     with pytest.raises(ValueError):
         SearXNGClient("https://searxng.example.com", retries=retries)
+
+
+def test_non_string_result_url_is_normalized(client_factory):
+    client, _ = client_factory([{"results": [{"url": ["https://x"], "title": "bad"}]}])
+    assert client.search("query") == [{"url": "", "title": "bad"}]

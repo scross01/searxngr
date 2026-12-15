@@ -33,14 +33,17 @@ class SearchSession:
         self.exhausted = False
 
     def add_page(self, page_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        seen = {result.get("url") for result in self.results if result.get("url")}
+        seen = {
+            result.get("url") for result in self.results if isinstance(result.get("url"), str) and result.get("url")
+        }
         new_results: list[dict[str, Any]] = []
         for result in page_results:
             url = result.get("url")
-            if not url or url not in seen:
+            key = url if isinstance(url, str) and url else None
+            if key is None or key not in seen:
                 new_results.append(result)
-                if url:
-                    seen.add(url)
+                if key:
+                    seen.add(key)
 
         start = len(self.results)
         self.results.extend(new_results)

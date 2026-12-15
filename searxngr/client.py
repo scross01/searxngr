@@ -233,6 +233,9 @@ class SearXNGClient:
                 or any(not isinstance(r, dict) for r in data["results"])
             ):
                 raise SearXNGJSONError("Invalid SearXNG response: expected a list of result objects")
+            for result in data["results"]:
+                if not isinstance(result.get("url"), str):
+                    result["url"] = ""
             failures = data.get("unresponsive_engines", [])
             if not isinstance(failures, list) or any(
                 not isinstance(f, (list, tuple)) or len(f) != 2 or not all(isinstance(v, str) for v in f)

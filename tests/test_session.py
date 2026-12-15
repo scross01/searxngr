@@ -95,3 +95,11 @@ def test_reset_clears_results_cursor_and_spans():
     assert session.start_at == 0
     assert session.spans == []
     assert session.span_index == -1
+
+
+def test_add_page_tolerates_non_string_url():
+    session = SearchSession(query="q", page_size=10)
+    assert session.add_page([{"url": ["https://x"]}, {"url": "https://ok"}]) == [
+        {"url": ["https://x"]},
+        {"url": "https://ok"},
+    ]

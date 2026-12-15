@@ -9,7 +9,7 @@ from .validation import validate_result_url
 
 def open_url(url: str, url_handler: str) -> bool:
     if not validate_result_url(url):
-        terminal.error.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {escape(url)}")
+        terminal.error.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {escape(str(url))}")
         return False
     try:
         command = shlex.split(url_handler)

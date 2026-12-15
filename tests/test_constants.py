@@ -139,6 +139,18 @@ class TestConstants:
         """Non-http(s) schemes and flag-shaped strings are refused"""
         assert validate_result_url(url) is False
 
+    @pytest.mark.parametrize(
+        "url",
+        [
+            ["https://example.com"],  # non-string remote value
+            "https://example.com\x00suffix",  # NUL
+            "https://example.com\x1b[31m",  # ESC / ANSI
+        ],
+    )
+    def test_validate_result_url_rejects_non_string_and_control_chars(self, url):
+        """Remote URL values must be strings without terminal control bytes"""
+        assert validate_result_url(url) is False
+
     def test_validate_engines_success(self):
         """Test validate_engines with valid engines"""
         mock_client = MagicMock()
