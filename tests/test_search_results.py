@@ -87,6 +87,10 @@ class TestSearchResults:
             pytest.param("alpha beta gamma delta", 3, "alpha beta gamma ...", id="n-plus-one"),
             # 0 short-circuits before the length comparison: never truncated.
             pytest.param("alpha beta gamma delta", 0, "alpha beta gamma delta", id="zero-disables"),
+            # Multi-paragraph HTML: html2text joins paragraphs with newlines, which
+            # must count as word separators too.
+            pytest.param("<p>alpha beta</p><p>gamma delta</p>", 3, "alpha beta gamma ...", id="multiline-n-plus-one"),
+            pytest.param("<p>alpha beta</p><p>gamma delta</p>", 4, "alpha beta gamma delta", id="multiline-exactly-n"),
         ],
     )
     @patch("searxngr.formatter.console")
@@ -316,6 +320,18 @@ class TestSearchResults:
         assert "Test Result 1" in printed
         for fragment in expected:
             assert fragment in printed
+
+    @pytest.mark.parametrize("overrides", [{"category": "map"}, {"category": "map", "address": {}}])
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_map_without_metadata_prints_nothing_extra(self, mock_terminal_size, mock_console, overrides):
+        """Missing address fields and coordinates must not render as None or blank lines"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+
+        print_results([dict(self.sample_results[0], **overrides)], count=1)
+
+        printed = "\n".join(str(arg) for call in mock_console.print.call_args_list for arg in call.args)
+        assert "None" not in printed
 
     @patch("searxngr.formatter.console")
     @patch("searxngr.formatter.os.get_terminal_size")

@@ -70,7 +70,7 @@ def print_results(
         if not isinstance(content, str):
             content = str(content)
         content_text = _clean(html2text(content)).strip() if content else ""
-        content_words = content_text.split(" ") if content_text else []
+        content_words = content_text.split()
         if max_content_words == 0:
             content = " ".join(content_words)
         elif len(content_words) > max_content_words:
@@ -135,15 +135,22 @@ def print_results(
                 locality = address.get("locality")
                 postcode = address.get("postcode")
                 country = address.get("country")
-                console.print(
-                    f"     {escape(_clean(house_number or '')) + ' ' if house_number else ''}{escape(_clean(road or ''))}\n",
-                    f"    {escape(_clean(locality or ''))}, {escape(_clean(postcode or ''))}\n",
-                    f"    {escape(_clean(country or ''))}",
-                    highlight=False,
-                )
+                if any((house_number, road, locality, postcode, country)):
+                    console.print(
+                        f"     {escape(_clean(house_number or '')) + ' ' if house_number else ''}{escape(_clean(road or ''))}\n",
+                        f"    {escape(_clean(locality or ''))}, {escape(_clean(postcode or ''))}\n",
+                        f"    {escape(_clean(country or ''))}",
+                        highlight=False,
+                    )
             longitude = result.get("longitude")
             latitude = result.get("latitude")
-            console.print(f"     [cyan dim]{escape(_clean(latitude))}, {escape(_clean(longitude))}[/cyan dim]")
+            if latitude is not None or longitude is not None:
+                console.print(
+                    f"     [cyan dim]"
+                    f"{escape(_clean(latitude if latitude is not None else ''))}, "
+                    f"{escape(_clean(longitude if longitude is not None else ''))}"
+                    f"[/cyan dim]"
+                )
         if category == "science":
             journal = result.get("journal")
             publisher = result.get("publisher")
