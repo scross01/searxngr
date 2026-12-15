@@ -10,6 +10,7 @@ from rich.prompt import Prompt
 from .client import SearXNGClient
 from .console import terminal
 from .constants import SAFE_SEARCH_OPTIONS
+from .engines import _warn_engine_validation_skipped, parse_engine_command, validate_engines
 from .formatter import print_results
 from .session import SearchSession
 from .urls import open_url
@@ -199,8 +200,6 @@ def interactive_loop(
                 session.reset()
                 break
         elif new_query.strip() == "e" or new_query.strip().startswith("e "):
-            from .engines import _warn_engine_validation_skipped, parse_engine_command, validate_engines
-
             engine_input = new_query[2:].strip()
             if not engine_input:
                 terminal.error.print(

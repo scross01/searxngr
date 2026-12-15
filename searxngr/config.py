@@ -29,7 +29,7 @@ from .constants import (
     SECONDARY_URL_HANDLER,
     URL_HANDLER,
 )
-from .validation import is_valid_safe_search, split_command
+from .validation import is_valid_safe_search, split_command, validate_url_handler
 
 console = terminal.result
 
@@ -94,7 +94,6 @@ class SearxngrConfig:
             console.print("Connection successful.")
 
         default_handler = URL_HANDLER.get(platform.system(), "open")
-        from .validation import validate_url_handler
 
         if validate_url_handler(default_handler):
             console.print(f"Using default URL handler: {default_handler}")

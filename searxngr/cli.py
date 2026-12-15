@@ -31,6 +31,8 @@ from .validation import (
     positive_finite_float,
     resolve_time_range,
     split_command,
+    validate_url_handler,
+    validate_url_syntax,
 )
 
 console = terminal.result
@@ -407,7 +409,6 @@ def main() -> None:
         )
         terminal.error.print("Run `searxngr --help` for more options")
         sys.exit(1)
-    from .validation import validate_url_syntax
 
     if not validate_url_syntax(args.searxng_url):
         terminal.error.print(
@@ -446,8 +447,6 @@ def main() -> None:
         args.num = 1
     if args.unsafe:
         args.safe_search = "none"
-
-    from .validation import validate_url_handler
 
     if args.url_handler and not validate_url_handler(args.url_handler):
         terminal.error.print(
