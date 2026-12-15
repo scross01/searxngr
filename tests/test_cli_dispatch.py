@@ -103,6 +103,36 @@ def test_config_with_missing_file_enters_wizard(monkeypatch, tmp_path):
     assert create_config_file.called
 
 
+@pytest.mark.parametrize(
+    ("system", "fallback"),
+    [("Linux", "xdg-open"), ("Darwin", "open"), ("Windows", "notepad")],
+)
+def test_config_editor_fallback_per_platform(monkeypatch, tmp_path, system, fallback):
+    monkeypatch.delenv("EDITOR", raising=False)
+    monkeypatch.setattr(cli.platform, "system", lambda: system)
+    which = MagicMock(return_value=f"/usr/bin/{fallback}")
+    monkeypatch.setattr(cli.shutil, "which", which)
+    subprocess_run = MagicMock()
+    monkeypatch.setattr(cli.subprocess, "run", subprocess_run)
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 0
+    which.assert_called_once_with(fallback)
+    config_file = str(tmp_path / "searxngr" / "config.ini")
+    assert subprocess_run.call_args.args[0] == [fallback, config_file]
+
+
+def test_config_no_editor_found_exits_one(monkeypatch):
+    monkeypatch.delenv("EDITOR", raising=False)
+    monkeypatch.setattr(cli.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(cli.shutil, "which", MagicMock(return_value=None))
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 1
+
+
 def test_list_engines_prints_table(monkeypatch, capsys):
     engines = [
         {
