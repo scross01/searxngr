@@ -51,8 +51,8 @@ make test               # equivalent to: uv run --locked pytest
   automatically unless `SEARXNG_URL` is set, so a plain pytest run never
   requires a server.
 
-For a per-module view, `make coverage` runs the same suite with a
-`term-missing` coverage report (`pytest-cov`); there is no threshold gate.
+For a per-module view, `make coverage` runs the same suite with a `term-missing`
+coverage report (`pytest-cov`); there is no threshold gate.
 
 Run a single file or a subset:
 
@@ -82,6 +82,7 @@ SEARXNG_URL=http://127.0.0.1:8080 make test-live
 
 ```shell
 make lint               # ruff check + format check (gates)
+make typecheck          # mypy over the package (gates in CI)
 make fmt                # ruff format for Python; mdformat for *.md using
                         # the pinned dev dependency
 ```

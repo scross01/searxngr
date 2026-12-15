@@ -95,7 +95,8 @@ network, server, or configuration file and must stay deterministic:
 ```bash
 make test # offline suite (also: uv run --locked pytest)
 make test-integration # docker SearXNG stack + tests/integration
-make lint # ruff check (gates)
+make lint # ruff check + format check (gates)
+make typecheck # mypy over the package (gates in CI)
 make fmt # ruff format + mdformat
 ```
 
