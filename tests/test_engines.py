@@ -5,7 +5,7 @@ SearXNG markup/selector change turns into a red test instead of a silently
 empty engine list.
 """
 
-from searxngr.engines import extract_engines_from_preferences
+from searxngr.engines import extract_engines_from_preferences, normalize_category
 
 # One category header followed by engine rows. Exactly one ``pref-group``
 # header: the parser uses ``find_next_siblings("tr")``, which consumes every
@@ -107,3 +107,10 @@ def test_skips_malformed_rows():
 
 def test_empty_html_returns_empty_list():
     assert extract_engines_from_preferences("") == []
+
+
+def test_normalize_category():
+    assert normalize_category("!general") == "general"
+    assert normalize_category("!social_media") == "social+media"
+    assert normalize_category("!it") == "it"
+    assert normalize_category("!unknown_cat") == "unknown cat"

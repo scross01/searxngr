@@ -258,3 +258,36 @@ def test_invalid_retry_limits_are_rejected(retries):
 def test_non_string_result_url_is_normalized(client_factory):
     client, _ = client_factory([{"results": [{"url": ["https://x"], "title": "bad"}]}])
     assert client.search("query") == [{"url": "", "title": "bad"}]
+
+
+def test_categories_normalizes_bang_tokens():
+    preferences_html = """
+<table>
+  <tr class="pref-group"><th colspan="2">General</th></tr>
+  <tr>
+    <th class="name"><label>alpha</label></th>
+    <td class="shortcut"><span class="bang">!a</span></td>
+    <td><span>100</span>
+      <div class="engine-tooltip">
+        <a href="https://alpha.example">https://alpha.example</a>
+        <p>!bang for its categories !general !social_media</p>
+      </div>
+    </td>
+  </tr>
+</table>
+"""
+
+    def handler(request):
+        return httpx.Response(200, text=preferences_html)
+
+    client = SearXNGClient("https://searxng.example.com")
+    client.client.close()
+    client.client = httpx.Client(transport=httpx.MockTransport(handler))
+    try:
+        categories = client.categories()
+    finally:
+        client.close()
+
+    assert "general" in categories
+    assert "social+media" in categories
+    assert "!general" not in categories

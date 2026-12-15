@@ -12,7 +12,7 @@ from .constants import (
     SAFE_SEARCH_OPTIONS,
     USER_AGENT,
 )
-from .engines import extract_engines_from_preferences
+from .engines import extract_engines_from_preferences, normalize_category
 
 # Diagnostics must not corrupt machine-readable JSON on stdout.
 error_console = terminal.error
@@ -169,10 +169,10 @@ class SearXNGClient:
         unique_categories = dict()
         for engine in data:
             for category in engine["categories"]:
-                if category not in unique_categories.keys():
-                    unique_categories[category] = set()
-                if engine["name"] not in unique_categories[category]:
-                    unique_categories[category].add(engine["name"])
+                token = normalize_category(category)
+                if token not in unique_categories:
+                    unique_categories[token] = set()
+                unique_categories[token].add(engine["name"])
 
         sorted_categories = dict(sorted(unique_categories.items()))
         return sorted_categories

@@ -58,6 +58,12 @@ def validate_engines(engines: list[str], searxng_client, available_names: set[st
     return valid_engines, invalid_engines
 
 
+def normalize_category(bang: str) -> str:
+    """Map a preferences bang (``!social_media``) to a ``-c`` category token."""
+    name = bang.lstrip("!").replace("_", " ")
+    return "social+media" if name == "social media" else name
+
+
 def extract_engines_from_preferences(html_content: str) -> list[dict[str, Any]]:
     """
     Extracts engine information from SearXNG preferences HTML.
