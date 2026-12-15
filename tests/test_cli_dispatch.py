@@ -234,6 +234,17 @@ def test_load_error_exits_before_search(monkeypatch, tmp_path):
     client.search.assert_not_called()
 
 
+def test_version_exits_before_config_load(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "SearxngrConfig", MagicMock(side_effect=AssertionError("config loaded")))
+    monkeypatch.setattr(sys, "argv", ["searxngr", "--version"])
+
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main()
+
+    assert excinfo.value.code == 0
+    assert capsys.readouterr().out.strip() == cli.__version__
+
+
 @pytest.mark.parametrize("argv", [[], ["--json"]])
 def test_missing_query_is_a_usage_error(monkeypatch, capsys, argv):
     code, client = run_main(monkeypatch, argv)

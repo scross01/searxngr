@@ -39,12 +39,8 @@ console = terminal.result
 
 def parse_pre_args() -> argparse.Namespace:
     pre_parser = argparse.ArgumentParser(add_help=False)
-    pre_parser.add_argument("--searxng-url", type=str, dest="searxng_url")
     pre_parser.add_argument("--version", "-v", action="store_true", dest="version")
     pre_parser.add_argument("--config", action="store_true", dest="config")
-    pre_parser.add_argument("--list-categories", action="store_true", dest="list_categories")
-    pre_parser.add_argument("--list-engines", action="store_true", dest="list_engines")
-    pre_parser.add_argument("--help", "-h", action="store_true", dest="help")
     return pre_parser.parse_known_args()[0]
 
 
@@ -343,6 +339,9 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
 
 def main() -> None:
     pre_args = parse_pre_args()
+    if pre_args.version and not pre_args.config:
+        console.print(__version__)
+        sys.exit(0)
 
     skip_config_creation = not pre_args.config
 
@@ -401,9 +400,6 @@ def main() -> None:
         sys.exit(0)
     if args.version:
         console.print(__version__)
-        sys.exit(0)
-    if pre_args.help:
-        parser.print_help()
         sys.exit(0)
 
     if not args.searxng_url:

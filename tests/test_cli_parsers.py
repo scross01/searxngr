@@ -15,18 +15,15 @@ class TestCLIParsers:
         with patch("sys.argv", ["searxngr"]):
             result = parse_pre_args()
             assert isinstance(result, argparse.Namespace)
-            assert result.searxng_url is None
             assert result.version is False
             assert result.config is False
-            assert result.list_categories is False
-            assert result.list_engines is False
-            assert result.help is False
 
-    def test_parse_pre_args_with_url(self):
-        """Test parse_pre_args with --searxng-url"""
-        with patch("sys.argv", ["searxngr", "--searxng-url", "https://searxng.example.com"]):
+    def test_parse_pre_args_ignores_main_parser_flags(self):
+        """Pre-parser flags it does not define fall through to the main parser"""
+        with patch("sys.argv", ["searxngr", "--searxng-url", "https://x", "-h"]):
             result = parse_pre_args()
-            assert result.searxng_url == "https://searxng.example.com"
+        assert result.version is False
+        assert result.config is False
 
     def test_parse_pre_args_with_version(self):
         """Test parse_pre_args with --version"""
@@ -39,18 +36,6 @@ class TestCLIParsers:
         with patch("sys.argv", ["searxngr", "--config"]):
             result = parse_pre_args()
             assert result.config is True
-
-    def test_parse_pre_args_with_list_categories(self):
-        """Test parse_pre_args with --list-categories"""
-        with patch("sys.argv", ["searxngr", "--list-categories"]):
-            result = parse_pre_args()
-            assert result.list_categories is True
-
-    def test_parse_pre_args_with_list_engines(self):
-        """Test parse_pre_args with --list-engines"""
-        with patch("sys.argv", ["searxngr", "--list-engines"]):
-            result = parse_pre_args()
-            assert result.list_engines is True
 
 
 class TestCreateParser:
