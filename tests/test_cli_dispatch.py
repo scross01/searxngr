@@ -66,6 +66,19 @@ def test_lucky_opens_exactly_one_result(monkeypatch):
     assert open_url.call_args.args[0] in {r["url"] for r in results}
 
 
+@pytest.mark.parametrize("flag", ["--first", "--lucky"])
+def test_open_failure_exits_nonzero(monkeypatch, flag):
+    monkeypatch.setattr(cli, "open_url", MagicMock(return_value=False))
+    code, _ = run_main(monkeypatch, [flag, "query"], search=[{"url": "https://example.com/one"}])
+    assert code == 1
+
+
+@pytest.mark.parametrize("flag", ["--first", "--lucky"])
+def test_no_results_exits_nonzero_without_prompt(monkeypatch, flag):
+    code, _ = run_main(monkeypatch, [flag, "query"], search=[])
+    assert code == 1
+
+
 def test_config_with_existing_file_invokes_editor(monkeypatch, tmp_path):
     subprocess_run = MagicMock()
     monkeypatch.setattr(cli.subprocess, "run", subprocess_run)

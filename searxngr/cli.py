@@ -52,31 +52,28 @@ def handle_results(
     args: argparse.Namespace,
     start_at: int = 0,
     count: int | None = None,
-) -> tuple[bool, list]:
+) -> int | None:
     if args.json:
         print(json.dumps(results, indent=2))
-        return (False, results)
+        return 0
+
+    if args.first or args.lucky:
+        if not results:
+            error_console.print("[red]Error:[/red] No results found")
+            return 1
+        if args.first:
+            result = results[0]
+        else:
+            result = random.choice(results)
+        url = result.get("url")
+        if not url:
+            error_console.print("[red]Error:[/red] No URL found in result")
+            return 1
+        return 0 if open_url(url, args.url_handler) else 1
 
     if not results:
         console.print("\nNo results found or an error occurred during the search.\n")
-        return (True, results)
-
-    if args.first:
-        url = results[0].get("url")
-        if url:
-            open_url(url, args.url_handler)
-        else:
-            error_console.print("[red]Error:[/red] No URL found in result")
-        return (False, results)
-
-    if args.lucky:
-        result = random.choice(results)
-        url = result.get("url")
-        if url:
-            open_url(url, args.url_handler)
-        else:
-            error_console.print(f"[red]Error:[/red] No URL found in result {escape(clean_text(result))}")
-        return (False, results)
+        return None
 
     print_results(
         results,
@@ -85,7 +82,7 @@ def handle_results(
         expand=args.expand,
         max_content_words=args.max_content_words,
     )
-    return (True, results)
+    return None
 
 
 def format_reliability(raw) -> str | None:
@@ -568,14 +565,14 @@ def main() -> None:
             if args.json or not new_results:
                 break
 
-        continue_loop, _ = handle_results(
+        status = handle_results(
             session.results,
             args,
             session.start_at,
             session.display_count,
         )
-        if not continue_loop:
-            sys.exit(0)
+        if status is not None:
+            sys.exit(status)
 
         if args.np or not sys.stdin.isatty() or not sys.stdout.isatty():
             sys.exit(0)
