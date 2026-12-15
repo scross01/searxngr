@@ -187,9 +187,8 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     parser.add_argument(
         "--retries",
         type=bounded_retry_int,
-        choices=range(6),
         default=cfg.retries,
-        help="retries per request for transient transport/5xx failures (default: 2)",
+        help=f"retries per request for transient transport/5xx failures (default: {cfg.retries})",
     )
     parser.add_argument(
         "--json",

@@ -9,6 +9,8 @@ from rich.markup import escape
 from .console import clean_text, terminal
 from .constants import (
     PREFERENCES_URL_PATH,
+    RETRIES_DEFAULT,
+    RETRIES_MAX,
     SAFE_SEARCH_OPTIONS,
     USER_AGENT,
 )
@@ -61,10 +63,10 @@ class SearXNGClient:
         verify_ssl: bool = True,
         no_user_agent: bool | None = None,
         timeout: int | float = 30,
-        retries: int = 2,
+        retries: int = RETRIES_DEFAULT,
     ) -> None:
-        if not isinstance(retries, int) or not 0 <= retries <= 5:
-            raise ValueError("retries must be an integer between 0 and 5")
+        if not isinstance(retries, int) or not 0 <= retries <= RETRIES_MAX:
+            raise ValueError(f"retries must be an integer between 0 and {RETRIES_MAX}")
         self.retries = retries
         self.url = url.rstrip("/")
         self.username = username

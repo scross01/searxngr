@@ -209,7 +209,7 @@ def test_failed_search_exits_nonzero(client):
 def test_retry_flag_validation(client):
     out_of_range = run_searxngr("--retries", "6", "test")
     assert out_of_range.returncode != 0
-    assert "invalid choice" in out_of_range.stderr
+    assert "between 0 and 5" in out_of_range.stderr
 
     run_searxngr("--retries", "0", "--timeout", "45", "searxng")  # must not crash
 

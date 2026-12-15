@@ -21,6 +21,8 @@ from .constants import (
     HTTP_TIMEOUT,
     MAX_CONTENT_WORDS,
     RESULT_COUNT,
+    RETRIES_DEFAULT,
+    RETRIES_MAX,
     SAFE_SEARCH,
     SAMPLE_SEARXNG_URL,
     SEARXNG_CATEGORIES,
@@ -277,7 +279,7 @@ class SearxngrConfig:
         self.debug = self.get_config_bool(parser, "debug", False)
         self.http_method = self.get_config_str(parser, "http_method", HTTP_METHOD)
         self.http_timeout = self.get_config_float(parser, "timeout", HTTP_TIMEOUT)
-        self.retries = self.get_config_int(parser, "retries", 2)
+        self.retries = self.get_config_int(parser, "retries", RETRIES_DEFAULT)
         self.no_user_agent = self.get_config_bool(parser, "no_user_agent", False)
         self.no_verify_ssl = self.get_config_bool(parser, "no_verify_ssl", False)
         self.no_color = self.get_config_bool(parser, "no_color", False)
@@ -310,9 +312,11 @@ class SearxngrConfig:
             self.http_method = HTTP_METHOD
         else:
             self.http_method = http_method
-        if not isinstance(self.retries, int) or not 0 <= self.retries <= 5:
-            terminal.error.print("[yellow]Warning:[/yellow] Invalid retries in configuration; using default 2.")
-            self.retries = 2
+        if not isinstance(self.retries, int) or not 0 <= self.retries <= RETRIES_MAX:
+            terminal.error.print(
+                f"[yellow]Warning:[/yellow] Invalid retries in configuration; using default {RETRIES_DEFAULT}."
+            )
+            self.retries = RETRIES_DEFAULT
         if not is_valid_safe_search(self.safe_search or ""):
             terminal.error.print(
                 f"[yellow]Warning:[/yellow] Invalid safe_search in configuration; using default {SAFE_SEARCH}."

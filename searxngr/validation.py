@@ -5,7 +5,7 @@ import shlex
 import shutil
 from urllib.parse import urlparse
 
-from .constants import SAFE_SEARCH_OPTIONS, TIME_RANGE_OPTIONS, TIME_RANGE_SHORT_TO_LONG
+from .constants import RETRIES_MAX, SAFE_SEARCH_OPTIONS, TIME_RANGE_OPTIONS, TIME_RANGE_SHORT_TO_LONG
 
 
 def normalize_time_range(value: str) -> str | None:
@@ -51,8 +51,8 @@ def bounded_retry_int(value: str) -> int:
         number = int(value)
     except (TypeError, ValueError) as exc:
         raise argparse.ArgumentTypeError("must be an integer") from exc
-    if not 0 <= number <= 5:
-        raise argparse.ArgumentTypeError("must be between 0 and 5")
+    if not 0 <= number <= RETRIES_MAX:
+        raise argparse.ArgumentTypeError(f"must be between 0 and {RETRIES_MAX}")
     return number
 
 

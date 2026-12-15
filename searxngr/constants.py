@@ -12,6 +12,8 @@ USER_AGENT = f"searxngr/{__version__}"
 
 MAX_CONTENT_WORDS = 128
 PREFERENCES_URL_PATH = "/preferences"
+RETRIES_DEFAULT = 2
+RETRIES_MAX = 5
 
 SAFE_SEARCH_OPTIONS = {
     "none": "0",
