@@ -1,0 +1,157 @@
+"""Dispatch-branch tests for ``searxngr.cli.main``.
+
+Everything runs in-process: the SearXNG client, ``open_url``, ``subprocess.run``
+and the config wizard are patched, so no network, browser or editor is needed.
+"""
+
+import sys
+from unittest.mock import MagicMock
+
+import pytest
+
+from searxngr import cli
+from searxngr.config import SearxngrConfig
+from searxngr.console import terminal
+
+
+@pytest.fixture(autouse=True)
+def isolated_terminal(tmp_path, monkeypatch):
+    """Isolate the config directory and restore the global terminal state."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = http://127.0.0.1:1\nurl_handler =\n",
+        encoding="utf-8",
+    )
+    saved = (terminal.debug, terminal.result.no_color, terminal.error.no_color)
+    yield
+    terminal.debug, terminal.result.no_color, terminal.error.no_color = saved
+
+
+def run_main(monkeypatch, argv, *, engines=None, categories=None, search=None):
+    """Run ``main()`` with a mocked client and return ``(exit_code, client)``."""
+    search = [] if search is None else search
+    client = MagicMock()
+    client.engines.return_value = [] if engines is None else engines
+    client.categories.return_value = {} if categories is None else categories
+    client.search.return_value = search
+    monkeypatch.setattr(cli, "SearXNGClient", MagicMock(return_value=client))
+    monkeypatch.setattr(sys, "argv", ["searxngr", "--searxng-url", "http://127.0.0.1:1", *argv])
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main()
+    return excinfo.value.code, client
+
+
+def test_first_opens_first_result(monkeypatch):
+    open_url = MagicMock()
+    monkeypatch.setattr(cli, "open_url", open_url)
+
+    code, _ = run_main(monkeypatch, ["--first", "query"], search=[{"url": "https://example.com/one"}])
+
+    assert code == 0
+    assert open_url.call_count == 1
+    assert open_url.call_args.args[0] == "https://example.com/one"
+
+
+def test_lucky_opens_exactly_one_result(monkeypatch):
+    open_url = MagicMock()
+    monkeypatch.setattr(cli, "open_url", open_url)
+
+    results = [{"url": f"https://example.com/{i}"} for i in range(5)]
+    code, _ = run_main(monkeypatch, ["--lucky", "query"], search=results)
+
+    assert code == 0
+    assert open_url.call_count == 1
+    assert open_url.call_args.args[0] in {r["url"] for r in results}
+
+
+def test_config_with_existing_file_invokes_editor(monkeypatch, tmp_path):
+    subprocess_run = MagicMock()
+    monkeypatch.setattr(cli.subprocess, "run", subprocess_run)
+    monkeypatch.setenv("EDITOR", "vim")
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 0
+    config_file = str(tmp_path / "searxngr" / "config.ini")
+    assert subprocess_run.call_count == 1
+    assert subprocess_run.call_args.args[0] == ["vim", config_file]
+
+
+def test_config_with_missing_file_enters_wizard(monkeypatch, tmp_path):
+    (tmp_path / "searxngr" / "config.ini").unlink()
+    create_config_file = MagicMock()
+    monkeypatch.setattr(SearxngrConfig, "create_config_file", create_config_file)
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 0
+    assert create_config_file.called
+
+
+def test_list_engines_prints_table(monkeypatch, capsys):
+    engines = [
+        {
+            "name": "google",
+            "url": "https://google.com",
+            "bangs": ["!g"],
+            "categories": ["general"],
+            "reliability": "100",
+            "errors": None,
+        }
+    ]
+
+    code, client = run_main(monkeypatch, ["--list-engines"], engines=engines)
+
+    assert code == 0
+    client.engines.assert_called_once_with()
+    assert "google" in capsys.readouterr().out
+
+
+def test_list_categories_prints_table(monkeypatch, capsys):
+    categories = {"general": {"google", "bing"}}
+
+    code, client = run_main(monkeypatch, ["--list-categories"], categories=categories)
+
+    assert code == 0
+    client.categories.assert_called_once_with()
+    assert "general" in capsys.readouterr().out
+
+
+def test_news_and_videos_conflict(monkeypatch, capsys):
+    code, client = run_main(monkeypatch, ["--news", "--videos", "query"])
+
+    assert code == 1
+    client.search.assert_not_called()
+    assert "only use one of --news or --videos" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("flag", "expected_categories", "expected_safe_search"),
+    [
+        ("-F", ["files"], None),
+        ("-M", ["music"], None),
+        ("-N", ["news"], None),
+        ("-S", ["social+media"], None),
+        ("-V", ["videos"], None),
+        ("--unsafe", None, "none"),
+    ],
+)
+def test_category_and_safety_overrides(monkeypatch, flag, expected_categories, expected_safe_search):
+    code, client = run_main(monkeypatch, ["--np", flag, "query"])
+
+    assert code == 0
+    kwargs = client.search.call_args.kwargs
+    assert kwargs["categories"] == expected_categories
+    if expected_safe_search is not None:
+        assert kwargs["safe_search"] == expected_safe_search
+
+
+def test_load_error_exits_before_search(monkeypatch, tmp_path):
+    (tmp_path / "searxngr" / "config.ini").write_text("this is not an ini file\n", encoding="utf-8")
+
+    code, client = run_main(monkeypatch, ["query"])
+
+    assert code == 1
+    client.search.assert_not_called()
