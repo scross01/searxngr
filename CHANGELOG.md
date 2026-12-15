@@ -2,20 +2,20 @@
 
 ## 0.10.0
 
-- searxngr now requires Python 3.11.5 or newer; Python 3.10 reached end of life in
-  October 2026. uv-managed installs are unaffected.
+- searxngr now requires Python 3.11.5 or newer; Python 3.10 reached end of life
+  in October 2026. uv-managed installs are unaffected.
 - Updated locked runtime and development dependencies.
 - Fixed interactive pagination skipping a server page after local results were
   exhausted; `--num 0` now displays the returned server-default page instead of
   an empty result slice.
-- Shared terminal state now keeps debug toggles live across the CLI,
-  interactive prompt, and formatter; URL/config/startup diagnostics route to
-  stderr, and `--nocolor` applies to both result and error output.
+- Shared terminal state now keeps debug toggles live across the CLI, interactive
+  prompt, and formatter; URL/config/startup diagnostics route to stderr, and
+  `--nocolor` applies to both result and error output.
 - Negative result/content counts and non-finite/non-positive timeouts are
   rejected; time-range aliases use one shared normalization path.
-- Invalid `config.ini` domain values fall back to defaults with stderr
-  warnings, and passive config loading no longer launches the setup wizard
-  when an existing file is missing the `[searxngr]` section.
+- Invalid `config.ini` domain values fall back to defaults with stderr warnings,
+  and passive config loading no longer launches the setup wizard when an
+  existing file is missing the `[searxngr]` section.
 - Result rendering no longer mutates stored engine lists, remote markup is
   rendered literally, URL-expansion redraws keep the selected content limit,
   narrow/optional fields are guarded, and clipboard backend failures are
@@ -23,27 +23,27 @@
 - Search and setup-probe HTTP clients have explicit close/context-manager
   lifecycle handling; the CLI registers process-exit cleanup without changing
   retry, request-count, or interactive session behavior.
-- Remote-controlled strings in engine diagnostics, `/preferences` tables,
-  the interactive JSON peek, rejected-URL messages, and exception text are
-  now escaped or printed literally, so a compromised instance cannot inject
-  Rich markup or terminal links; engine-validation fallback diagnostics now
-  go to stderr instead of stdout.
-- `config.ini` values are now read literally without ConfigParser
-  interpolation, preserving percent signs in URLs and passwords, and an
-  explicit boolean `false` is no longer replaced by a true default.
-- Pressing `n` at the final result boundary no longer renders a silently
-  blank page when the next server page is empty or all duplicates; the last
-  visible window is restored and an end-of-results diagnostic is shown.
+- Remote-controlled strings in engine diagnostics, `/preferences` tables, the
+  interactive JSON peek, rejected-URL messages, and exception text are now
+  escaped or printed literally, so a compromised instance cannot inject Rich
+  markup or terminal links; engine-validation fallback diagnostics now go to
+  stderr instead of stdout.
+- `config.ini` values are now read literally without ConfigParser interpolation,
+  preserving percent signs in URLs and passwords, and an explicit boolean
+  `false` is no longer replaced by a true default.
+- Pressing `n` at the final result boundary no longer renders a silently blank
+  page when the next server page is empty or all duplicates; the last visible
+  window is restored and an end-of-results diagnostic is shown.
 
 ## 0.9.1
 
 - Fixed invalid `--safe-search` and `--time-range` values printing an error but
   exiting successfully; the CLI now exits with status code 1 so scripts can
   detect the invalid input.
-- Fixed the interactive prompt cursor occasionally appearing at the start of
-  the line and overlapping the prompt text; Rich prompt styling is now
-  rendered through prompt_toolkit so cursor placement and history handling
-  stay synchronized.
+- Fixed the interactive prompt cursor occasionally appearing at the start of the
+  line and overlapping the prompt text; Rich prompt styling is now rendered
+  through prompt_toolkit so cursor placement and history handling stay
+  synchronized.
 
 ## 0.9.0
 

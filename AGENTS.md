@@ -5,10 +5,10 @@ searches directly from the terminal using
 [SearXNG](https://github.com/searxng/searxng) instances. It offers a rich set of
 features including colorized output, selection of various search engines and
 categories, safe search filtering, time-range filtering, and JSON output for
-scripting. The tool is cross-platform compatible (macOS, Linux, Windows).
-Normal startup is passive: it reads an existing configuration and reports
-missing or invalid setup on stderr instead of launching a first-run wizard;
-run `searxngr --config` explicitly to create or edit the configuration.
+scripting. The tool is cross-platform compatible (macOS, Linux, Windows). Normal
+startup is passive: it reads an existing configuration and reports missing or
+invalid setup on stderr instead of launching a first-run wizard; run
+`searxngr --config` explicitly to create or edit the configuration.
 
 ## Key Technologies
 

@@ -62,4 +62,6 @@ select = ["E4", "E7", "E9", "F", "I", "UP", "PLR1722"]
 dev = [
     "ruff>=0.16",
     "pytest>=9.1.1",
+    "mdformat>=1.0.0",
+    "mdformat-gfm>=1.0.0",
 ]
