@@ -10,7 +10,22 @@ from rich.markup import escape
 from rich.text import Text
 
 from .console import terminal
-from .constants import MAX_CONTENT_WORDS, console
+from .constants import MAX_CONTENT_WORDS, console, validate_result_url
+
+# C0 controls except tab/newline, plus DEL and C1 controls.
+_UNSAFE_CONTROLS = ({c for c in range(0x20)} - {0x09, 0x0A}) | set(range(0x7F, 0xA0))
+
+
+def _clean(value: object) -> str:
+    """Strip terminal control characters from remote text (keep tab/newline)."""
+    return str(value).translate({c: None for c in _UNSAFE_CONTROLS})
+
+
+def _safe_link_target(url: str) -> str | None:
+    """Return url if it is safe to embed in a Rich OSC-8 link, else None."""
+    if not isinstance(url, str) or not validate_result_url(url):
+        return None
+    return url if _clean(url) == url else None
 
 
 def print_results(
@@ -23,15 +38,17 @@ def print_results(
     console.print()
     for i, result in enumerate(results[start_at : (start_at + count)], start=start_at + 1):
         raw_title = result.get("title") or "No title"
-        title = escape(textwrap.shorten(str(raw_title), width=70, placeholder="..."))
+        title = escape(textwrap.shorten(_clean(raw_title), width=70, placeholder="..."))
 
         url = result.get("url") or ""
         if not isinstance(url, str):
             url = ""
         domain = ""
         if url:
-            parsed_url = urlparse(url)
-            domain = escape(parsed_url.netloc)
+            try:
+                domain = escape(_clean(urlparse(url).netloc))
+            except ValueError:
+                domain = ""
 
         engine = result.get("engine") or ""
         template = result.get("template") or ""
@@ -40,7 +57,7 @@ def print_results(
         content = result.get("content") or ""
         if not isinstance(content, str):
             content = str(content)
-        content_text = html2text(content).strip() if content else ""
+        content_text = _clean(html2text(content)).strip() if content else ""
         content_words = content_text.split(" ") if content_text else []
         content = None
         if max_content_words == 0:
@@ -60,20 +77,22 @@ def print_results(
         published_date = None
         if result.get("publishedDate"):
             try:
-                date_str = str(result["publishedDate"]).strip()
+                date_str = _clean(result["publishedDate"]).strip()
                 if date_str:
                     parsed_date = parse(date_str)
                     published_date = format_date(parsed_date)
             except Exception as e:
                 if terminal.debug:
-                    console.print(f"[dim]Error parsing date: {escape(str(e))}[/dim]")
+                    console.print(f"[dim]Error parsing date: {escape(_clean(str(e)))}[/dim]")
 
         console.print(
             f" [cyan]{i:>2}.[/cyan] [bold green]{title}[/bold green] [yellow]\\[{domain}][/yellow]",
         )
         if expand and url:
             console.print("     ", end="")
-            console.print(Text(url, style=f"bright_blue underline link {url}"), highlight=False)
+            target = _safe_link_target(url)
+            style = f"bright_blue underline link {target}" if target else "bright_blue underline"
+            console.print(Text(_clean(url), style=style), highlight=False)
         if content:
             for line in content:
                 console.print(f"     {line}", markup=False, highlight=False)
@@ -85,24 +104,32 @@ def print_results(
             resolution = result.get("resolution")
             img_src = result.get("img_src")
             if source or resolution:
-                console.print(f"     [cyan dim]{escape(str(resolution or ''))}[/cyan dim] {escape(str(source or ''))}")
+                console.print(
+                    f"     [cyan dim]{escape(_clean(resolution or ''))}[/cyan dim] {escape(_clean(source or ''))}"
+                )
             if img_src:
                 console.print("     ", end="")
-                console.print(Text(str(img_src), style=f"bright_blue underline link {img_src}"), highlight=False)
+                target = _safe_link_target(str(img_src))
+                style = f"bright_blue underline link {target}" if target else "bright_blue underline"
+                console.print(Text(_clean(img_src), style=style), highlight=False)
         if category == "videos":
             author = result.get("author")
             length = result.get("length")
             if isinstance(length, float):
                 length = f"{int(length // 60):02}:{int(length % 60):02}"
             if author or length:
-                console.print(f"     [cyan dim]{escape(str(length or ''))}[/cyan dim] {escape(str(author or ''))}")
+                console.print(
+                    f"     [cyan dim]{escape(_clean(length or ''))}[/cyan dim] {escape(_clean(author or ''))}"
+                )
         if category == "music" and result.get("publishedDate"):
             author = result.get("author")
             length = result.get("length")
             if isinstance(length, float):
                 length = f"{int(length // 60):02}:{int(length % 60):02}"
             if author or length:
-                console.print(f"     [cyan dim]{escape(str(length or ''))}[/cyan dim] {escape(str(author or ''))}")
+                console.print(
+                    f"     [cyan dim]{escape(_clean(length or ''))}[/cyan dim] {escape(_clean(author or ''))}"
+                )
         if category == "map":
             address = result.get("address")
             if isinstance(address, dict):
@@ -112,14 +139,14 @@ def print_results(
                 postcode = address.get("postcode")
                 country = address.get("country")
                 console.print(
-                    f"     {escape(str(house_number or '')) + ' ' if house_number else ''}{escape(str(road or ''))}\n",
-                    f"    {escape(str(locality or ''))}, {escape(str(postcode or ''))}\n",
-                    f"    {escape(str(country or ''))}",
+                    f"     {escape(_clean(house_number or '')) + ' ' if house_number else ''}{escape(_clean(road or ''))}\n",
+                    f"    {escape(_clean(locality or ''))}, {escape(_clean(postcode or ''))}\n",
+                    f"    {escape(_clean(country or ''))}",
                     highlight=False,
                 )
             longitude = result.get("longitude")
             latitude = result.get("latitude")
-            console.print(f"     [cyan dim]{escape(str(latitude))}, {escape(str(longitude))}[/cyan dim]")
+            console.print(f"     [cyan dim]{escape(_clean(latitude))}, {escape(_clean(longitude))}[/cyan dim]")
         if category == "it":
             pass
         if category == "science":
@@ -127,8 +154,8 @@ def print_results(
             publisher = result.get("publisher")
             console.print(
                 f"     [cyan dim][bold]{published_date + ' ' if published_date else ''}[/bold]"
-                + f"{escape(str(journal)) + ' ' if journal else ''}"
-                + f"{escape(str(publisher)) + ' ' if publisher else ''}[/cyan dim]",
+                + f"{escape(_clean(journal)) + ' ' if journal else ''}"
+                + f"{escape(_clean(publisher)) + ' ' if publisher else ''}[/cyan dim]",
                 highlight=False,
             )
         if category == "files":
@@ -137,23 +164,25 @@ def print_results(
                 seed = result.get("seed")
                 leech = result.get("leech")
                 filesize = result.get("filesize")
-                console.print(f"     {magnet_link}", markup=False, highlight=False)
+                console.print(f"     {_clean(magnet_link)}", markup=False, highlight=False)
                 console.print(
-                    f"     [cyan dim]{escape(str(filesize or ''))}[/cyan dim] "
-                    f"↑{escape(str(seed or ''))} seeders, ↓{escape(str(leech or ''))} leechers"
+                    f"     [cyan dim]{escape(_clean(filesize or ''))}[/cyan dim] "
+                    f"↑{escape(_clean(seed or ''))} seeders, ↓{escape(_clean(leech or ''))} leechers"
                 )
             elif template == "files.html":
                 metadata = result.get("metadata")
                 size = result.get("size")
-                console.print(f"     [cyan dim]{escape(str(size or ''))} {escape(str(metadata or ''))}[/cyan dim]")
+                console.print(
+                    f"     [cyan dim]{escape(_clean(size or ''))} {escape(_clean(metadata or ''))}[/cyan dim]"
+                )
         if category == "social media":
             if published_date:
                 console.print(f"     [cyan dim]{published_date}[/cyan dim]")
 
         raw_engines = result.get("engines")
         engines = raw_engines if isinstance(raw_engines, list) else []
-        other_engines = [escape(str(name)) for name in engines if name != engine]
-        engine_label = escape(str(engine))
+        other_engines = [escape(_clean(name)) for name in engines if name != engine]
+        engine_label = escape(_clean(engine))
         engine_suffix = (", " + ", ".join(other_engines)) if other_engines else ""
         console.print(f"     [dim]\\[[bold]{engine_label}[/bold]{engine_suffix}][/dim]")
         console.print()

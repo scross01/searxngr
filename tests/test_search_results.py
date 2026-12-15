@@ -1,6 +1,8 @@
 import os
 from unittest.mock import patch
 
+from rich.text import Text
+
 from searxngr.formatter import print_results
 
 
@@ -163,3 +165,83 @@ class TestSearchResults:
         assert any("Video Result" in str(call) for call in call_args)
         assert any("Video Author" in str(call) for call in call_args)
         assert any("02:02" in str(call) for call in call_args)  # Formatted length
+
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_malformed_url_does_not_crash(self, mock_terminal_size, mock_console):
+        """A malformed URL must not abort the whole result listing"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+
+        result = {
+            "title": "Malformed URL",
+            "url": "http://[::1",
+            "content": "<p>content</p>",
+            "engine": "testengine",
+            "category": "general",
+        }
+        print_results([result], count=1, expand=True)
+
+        mock_console.print.assert_called()
+
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_hostile_url_is_not_a_link(self, mock_terminal_size, mock_console):
+        """A URL carrying control characters must never become a hyperlink"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+
+        result = {
+            "title": "Hostile URL",
+            "url": "\x1b]52;c;bad\x1b\\",
+            "content": "",
+            "engine": "testengine",
+            "category": "general",
+        }
+        print_results([result], count=1, expand=True)
+
+        texts = [
+            call.args[0] for call in mock_console.print.call_args_list if call.args and isinstance(call.args[0], Text)
+        ]
+        assert texts
+        assert all("link" not in str(t.style) for t in texts)
+
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_http_url_is_a_link(self, mock_terminal_size, mock_console):
+        """An ordinary http(s) URL is still rendered as a hyperlink"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+
+        result = {
+            "title": "Plain URL",
+            "url": "https://example.com/x",
+            "content": "",
+            "engine": "testengine",
+            "category": "general",
+        }
+        print_results([result], count=1, expand=True)
+
+        styles = [
+            str(call.args[0].style)
+            for call in mock_console.print.call_args_list
+            if call.args and isinstance(call.args[0], Text)
+        ]
+        assert any("link https://example.com/x" in style for style in styles)
+
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_hostile_remote_text_is_sanitized(self, mock_terminal_size, mock_console):
+        """Control characters from remote text must not reach the terminal"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+
+        result = {
+            "title": "\x1b[2JHostile title",
+            "url": "https://example.com/x",
+            "content": "<p>\x1b[2JHostile content</p>",
+            "engine": "\x1b]0;x\x1b\\testengine",
+            "category": "general",
+        }
+        print_results([result], count=1)
+
+        args = [call.args[0] for call in mock_console.print.call_args_list if call.args]
+        texts = [a for a in args if isinstance(a, Text)]
+        assert all("\x1b" not in t.plain for t in texts)
+        assert all("\x1b" not in str(a) for a in args)
