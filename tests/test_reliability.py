@@ -65,6 +65,19 @@ def test_invalid_response_is_an_error(payload):
             SearXNGClient("https://example.com").search("query")
 
 
+def test_undecodable_json_body_is_a_json_error():
+    with patch("searxngr.client.httpx.Client") as http:
+        http.return_value.get.return_value = httpx.Response(
+            200,
+            content=b"not json",
+            headers={"Content-Type": "application/json"},
+            request=httpx.Request("GET", "https://example.com/search"),
+        )
+        with pytest.raises(SearXNGJSONError):
+            SearXNGClient("https://example.com").search("query")
+    assert http.return_value.get.call_count == 1  # no retries
+
+
 def test_non_utf8_response_body_is_a_json_error():
     with patch("searxngr.client.httpx.Client") as http:
         http.return_value.get.return_value = httpx.Response(
