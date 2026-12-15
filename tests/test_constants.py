@@ -1,3 +1,4 @@
+import argparse
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -9,7 +10,10 @@ from searxngr.constants import (
 )
 from searxngr.engines import parse_engine_command, validate_engines
 from searxngr.validation import (
+    bounded_retry_int,
     is_valid_safe_search,
+    non_negative_int,
+    positive_finite_float,
     resolve_time_range,
     split_command,
     validate_result_url,
@@ -261,3 +265,37 @@ def test_split_command_windows_quoted_path(monkeypatch):
 
 def test_split_command_empty():
     assert split_command("") == []
+
+
+@pytest.mark.parametrize(
+    ("converter", "value"),
+    [
+        (non_negative_int, "abc"),
+        (non_negative_int, "-1"),
+        (positive_finite_float, "abc"),
+        (positive_finite_float, "0"),
+        (positive_finite_float, "nan"),
+        (bounded_retry_int, "abc"),
+        (bounded_retry_int, "6"),
+    ],
+)
+def test_argument_converters_reject_invalid_values(converter, value):
+    with pytest.raises(argparse.ArgumentTypeError):
+        converter(value)
+
+
+@pytest.mark.parametrize("url", ["http://[::1"])
+def test_url_validators_reject_unparseable_url(url):
+    assert validate_url_syntax(url) is False
+    assert validate_result_url(url) is False
+
+
+def test_argument_converters_accept_valid_values():
+    assert non_negative_int("3") == 3
+    assert positive_finite_float("2.5") == 2.5
+    assert bounded_retry_int("0") == 0
+
+
+@pytest.mark.parametrize("handler", ["", 'open "'])
+def test_validate_url_handler_rejects_empty_or_malformed(handler):
+    assert validate_url_handler(handler) is False
