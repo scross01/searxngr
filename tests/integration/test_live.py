@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from searxngr.constants import validate_result_url
+from searxngr.validation import validate_result_url
 
 SEARXNG_URL = os.environ.get("SEARXNG_URL", "").rstrip("/")
 pytestmark = pytest.mark.skipif(not SEARXNG_URL, reason="SEARXNG_URL not set; live SearXNG server required")

@@ -20,21 +20,18 @@ from .client import (
 )
 from .config import SearxngrConfig
 from .console import terminal
-from .constants import (
-    SEARXNG_CATEGORIES,
-    TIME_RANGE_OPTIONS,
-    URL_HANDLER,
+from .constants import SEARXNG_CATEGORIES, TIME_RANGE_OPTIONS, URL_HANDLER, console
+from .formatter import print_results
+from .interactive import interactive_loop
+from .session import SearchSession
+from .urls import open_url
+from .validation import (
     bounded_retry_int,
-    console,
     is_valid_safe_search,
     non_negative_int,
     positive_finite_float,
     resolve_time_range,
 )
-from .formatter import print_results
-from .interactive import interactive_loop
-from .session import SearchSession
-from .urls import open_url
 
 
 def parse_pre_args() -> argparse.Namespace:
@@ -416,7 +413,7 @@ def main() -> None:
         )
         error_console.print("Run `searxngr --help` for more options")
         sys.exit(1)
-    from .constants import validate_url_syntax
+    from .validation import validate_url_syntax
 
     if not validate_url_syntax(args.searxng_url):
         error_console.print(
@@ -459,7 +456,7 @@ def main() -> None:
     if args.unsafe:
         args.safe_search = "none"
 
-    from .constants import validate_url_handler
+    from .validation import validate_url_handler
 
     if args.url_handler and not validate_url_handler(args.url_handler):
         error_console.print(

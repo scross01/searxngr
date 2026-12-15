@@ -338,7 +338,7 @@ def test_create_config_wizard_writes_loadable_config(tmp_path, monkeypatch):
     answers = iter(["https://example.com", ""])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
     monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
-    monkeypatch.setattr("searxngr.constants.validate_url_handler", lambda handler: True)
+    monkeypatch.setattr("searxngr.validation.validate_url_handler", lambda handler: True)
 
     with pytest.raises(SystemExit) as exc_info:
         config.create_config_file()
@@ -400,7 +400,7 @@ def test_wizard_handler_fallback_prompt_writes_resolved_handler(tmp_path, monkey
     answers = iter(["http://example.com", "custom"])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
     monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
-    monkeypatch.setattr("searxngr.constants.validate_url_handler", lambda handler: False)
+    monkeypatch.setattr("searxngr.validation.validate_url_handler", lambda handler: False)
     monkeypatch.setattr("searxngr.config.shutil.which", lambda command: "/usr/bin/custom")
 
     with pytest.raises(SystemExit) as exc_info:

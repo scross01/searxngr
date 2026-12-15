@@ -6,10 +6,12 @@ from searxngr.constants import (
     SAFE_SEARCH_OPTIONS,
     SEARXNG_CATEGORIES,
     TIME_RANGE_OPTIONS,
-    is_valid_safe_search,
     parse_engine_command,
-    resolve_time_range,
     validate_engines,
+)
+from searxngr.validation import (
+    is_valid_safe_search,
+    resolve_time_range,
     validate_result_url,
     validate_url_handler,
     validate_url_syntax,

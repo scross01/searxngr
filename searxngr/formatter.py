@@ -10,7 +10,8 @@ from rich.markup import escape
 from rich.text import Text
 
 from .console import terminal
-from .constants import MAX_CONTENT_WORDS, console, validate_result_url
+from .constants import MAX_CONTENT_WORDS, console
+from .validation import validate_result_url
 
 # C0 controls except tab/newline, plus DEL and C1 controls.
 _UNSAFE_CONTROLS = ({c for c in range(0x20)} - {0x09, 0x0A}) | set(range(0x7F, 0xA0))

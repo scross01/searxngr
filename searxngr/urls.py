@@ -4,7 +4,7 @@ import subprocess
 from rich.markup import escape
 
 from .console import terminal
-from .constants import validate_result_url
+from .validation import validate_result_url
 
 
 def open_url(url: str, url_handler: str) -> bool:
