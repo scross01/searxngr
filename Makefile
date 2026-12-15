@@ -34,13 +34,14 @@ fmt: ## Format code and docs
 	uv run ruff format searxngr/ tests/
 	uv run mdformat --wrap 80 *.md docker/*.md
 
-lint: ## Run ruff lint (flake8-equivalent rules; gates)
+lint: ## Run ruff lint and format check (gates)
 	uv run ruff check searxngr tests
+	uv run ruff format --check searxngr tests
 
 typecheck: ## Run mypy over the package
 	uv run mypy searxngr
 
-check: test ## Alias for test
+check: lint typecheck test ## Run the full local gate (lint + typecheck + tests)
 
 coverage: ## Run the offline suite with a term-missing coverage report
 	uv run --locked pytest --cov=searxngr --cov-report=term-missing

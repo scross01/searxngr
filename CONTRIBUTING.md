@@ -81,9 +81,9 @@ SEARXNG_URL=http://127.0.0.1:8080 make test-live
 ## Formatting and linting
 
 ```shell
-make lint               # ruff (flake8-equivalent rules, import sorting,
-                        # pyupgrade, and PLR1722)
-make fmt                # ruff format for Python; mdformat via uvx for *.md
+make lint               # ruff check + format check (gates)
+make fmt                # ruff format for Python; mdformat for *.md using
+                        # the pinned dev dependency
 ```
 
 The project follows PEP 8 with a 120-character line limit (configured in

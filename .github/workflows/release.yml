@@ -32,6 +32,9 @@ jobs:
       - name: Lint (gate)
         run: uv run --locked ruff check .
 
+      - name: Ruff format check
+        run: uv run --locked ruff format --check .
+
       - name: Run offline tests
         run: uv run --locked pytest -q
 
