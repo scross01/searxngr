@@ -863,7 +863,8 @@ class TestInteractive:
                     searxng=MagicMock(),
                 )
         mock_print.assert_not_called()
-        assert session.start_at == 10
+        assert session.start_at == 0
+        assert session.pending_start == 10
         assert session.pageno == 2
         assert session.query == "test"
 

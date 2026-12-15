@@ -251,6 +251,29 @@ def test_interactive_next_fetches_second_server_page():
     assert pagenos == [1, 2]
 
 
+def test_interactive_retry_after_failed_fetch_does_not_skip_a_page(capsys):
+    """A failed fetch must not advance the window: the retry renders page 2."""
+    page_one = [{"title": f"Page1 Result {i}", "url": f"https://example.com/1-{i}"} for i in range(10)]
+    page_two = [{"title": f"Page2 Result {i}", "url": f"https://example.com/2-{i}"} for i in range(10)]
+    with (
+        patch("sys.argv", ["searxngr", "query"]),
+        patch("searxngr.cli.SearXNGClient") as client,
+        patch("searxngr.interactive.Prompt.ask", side_effect=["n", "n", "q"]),
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
+        client.return_value.search.side_effect = [page_one, SearXNGError("boom"), page_two]
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+
+    pagenos = [call.kwargs["pageno"] for call in client.return_value.search.call_args_list]
+    assert pagenos == [1, 2, 2]
+    captured = capsys.readouterr()
+    assert "Page1 Result 0" in captured.out
+    assert "Page2 Result 0" in captured.out
+
+
 @pytest.mark.parametrize("second_page_factory", [list, _full_page])
 def test_interactive_exhausted_page_restores_last_window(capsys, second_page_factory):
     """An empty or all-duplicate next server page must not blank the viewport."""

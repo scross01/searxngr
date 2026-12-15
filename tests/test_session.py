@@ -9,7 +9,7 @@ def test_positive_navigation_does_not_advance_server_cursor():
     session = SearchSession(query="test", page_size=10, results=result_page("a", 10), pageno=2)
 
     assert session.next_page() == "fetch"
-    assert session.start_at == 10
+    assert session.start_at == 0
     assert session.pageno == 2
 
     session.add_page(result_page("b", 10))
@@ -23,7 +23,7 @@ def test_empty_or_duplicate_fetch_restores_positive_window():
         session = SearchSession(query="test", page_size=10, results=result_page("a", 10), pageno=2)
 
         assert session.next_page() == "fetch"
-        assert session.start_at == 10
+        assert session.start_at == 0
         assert session.add_page(empty_page) == []
 
         assert session.exhausted is True
@@ -103,3 +103,17 @@ def test_add_page_tolerates_non_string_url():
         {"url": ["https://x"]},
         {"url": "https://ok"},
     ]
+
+
+def test_failed_fetch_then_retry_does_not_skip_a_page():
+    session = SearchSession(query="test", page_size=10, results=result_page("a", 10), pageno=2)
+
+    assert session.next_page() == "fetch"
+    # The fetch failed: nothing was added, pageno did not advance.
+    assert session.next_page() == "fetch"
+    session.add_page(result_page("b", 10))
+
+    assert session.pageno == 3
+    assert session.start_at == 10
+    rendered = session.results[session.start_at : session.start_at + session.display_count]
+    assert rendered == result_page("b", 10)
