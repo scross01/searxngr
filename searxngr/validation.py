@@ -92,7 +92,7 @@ def validate_result_url(url: str) -> bool:
     handed to a local URL-handler process."""
     if not isinstance(url, str) or not url or url.startswith("-"):  # never argv-flag-shaped
         return False
-    if any(ord(char) < 0x20 or ord(char) == 0x7F for char in url):
+    if any(ord(char) < 0x20 or 0x7F <= ord(char) <= 0x9F for char in url):
         return False
     try:
         scheme = urlparse(url).scheme.lower()

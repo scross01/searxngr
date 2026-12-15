@@ -43,6 +43,9 @@ def _prompt(message: str) -> str:
             "[red]Error:[/red] No input available. Run `searxngr --config` from an interactive terminal."
         )
         sys.exit(1)
+    except KeyboardInterrupt:
+        terminal.error.print("\n[yellow]Interrupted.[/yellow]")
+        sys.exit(1)
 
 
 class SearxngrConfig:

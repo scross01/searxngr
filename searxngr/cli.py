@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from typing import Any
+from urllib.parse import urlparse
 
 from rich.markup import escape
 from rich.table import Table
@@ -465,6 +466,19 @@ def main() -> None:
         terminal.error.print(
             f"[dim]Default commands for your platform: {URL_HANDLER.get(platform.system(), 'unknown')}[/dim]"
         )
+
+    if bool(cfg.searxng_username) != bool(cfg.searxng_password):
+        terminal.error.print(
+            "[yellow]Warning:[/yellow] Basic auth needs both searxng_username and searxng_password; "
+            "the partial credential set is ignored."
+        )
+    if cfg.searxng_username and cfg.searxng_password and args.searxng_url.lower().startswith("http://"):
+        host = urlparse(args.searxng_url).hostname or ""
+        if host not in ("localhost", "127.0.0.1", "::1"):
+            terminal.error.print(
+                "[yellow]Warning:[/yellow] Sending basic-auth credentials over plain http. "
+                "Use https unless the instance is on a trusted network."
+            )
 
     searxng = SearXNGClient(
         url=args.searxng_url,

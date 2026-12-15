@@ -353,3 +353,30 @@ def test_invalid_url_handler_warns_but_continues(monkeypatch, capsys):
     assert code == 0
     assert "not found or not executable" in capsys.readouterr().err
     client.search.assert_called_once()
+
+
+def test_partial_credentials_warn(monkeypatch, tmp_path, capsys):
+    (tmp_path / "searxngr" / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = http://x\nsearxng_username = user\n", encoding="utf-8"
+    )
+
+    code, _ = run_main(monkeypatch, ["--np", "query"], search=[])
+
+    assert code == 0
+    assert "Basic auth needs both" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("instance_url", "warns"),
+    [("http://public.example", True), ("http://127.0.0.1:8080", False), ("https://public.example", False)],
+)
+def test_credentials_over_plain_http_warn(monkeypatch, tmp_path, capsys, instance_url, warns):
+    (tmp_path / "searxngr" / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = http://x\nsearxng_username = user\nsearxng_password = pass\n",
+        encoding="utf-8",
+    )
+
+    code, _ = run_main(monkeypatch, ["--np", "--searxng-url", instance_url, "query"], search=[])
+
+    assert code == 0
+    assert ("plain http" in capsys.readouterr().err) is warns

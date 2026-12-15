@@ -150,6 +150,7 @@ class TestConstants:
             ["https://example.com"],  # non-string remote value
             "https://example.com\x00suffix",  # NUL
             "https://example.com\x1b[31m",  # ESC / ANSI
+            "https://example.com\x9d0;title\x9c",  # 8-bit OSC ... ST
         ],
     )
     def test_validate_result_url_rejects_non_string_and_control_chars(self, url):

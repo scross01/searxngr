@@ -617,3 +617,19 @@ def test_wizard_reprompts_on_unbalanced_quote(tmp_path, monkeypatch, capsys):
     written = (config_dir / "config.ini").read_text(encoding="utf-8")
     assert "url_handler = /usr/bin/custom" in written
     assert "Check your quotes" in capsys.readouterr().out
+
+
+def test_wizard_keyboard_interrupt_exits_cleanly(tmp_path, monkeypatch, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+
+    def raise_interrupt(prompt=""):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(builtins, "input", raise_interrupt)
+    with pytest.raises(SystemExit) as excinfo:
+        SearxngrConfig(config_path=str(config_dir), skip_config_creation=False)
+
+    assert excinfo.value.code == 1
+    assert "Interrupted" in capsys.readouterr().err
+    assert not (config_dir / "config.ini").exists()

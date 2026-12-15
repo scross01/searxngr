@@ -189,7 +189,9 @@ Credentials may also be supplied via the `SEARXNG_USERNAME` and
 `SEARXNG_PASSWORD` environment variables, which take precedence over
 `config.ini`. This is the recommended way to supply credentials in Docker or
 scripts. If the configuration file holds credentials and is readable by group or
-others, `searxngr` prints a warning with the `chmod 600` fix.
+others, `searxngr` prints a warning with the `chmod 600` fix. It also warns when
+only one of the credential pair is set (basic auth needs both) and when
+credentials would be sent over plain `http://` to a non-loopback host.
 
 ## Usage
 
