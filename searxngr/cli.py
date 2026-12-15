@@ -357,7 +357,7 @@ def main() -> None:
     query = ""
     if args.query:
         query = " ".join(args.query)
-    if hasattr(args, "query_opt") and args.query_opt:
+    if args.query_opt:
         query = args.query_opt
 
     terminal.configure(history=[query], no_color=args.nocolor, debug=args.debug)
@@ -477,9 +477,6 @@ def main() -> None:
         error_console.print(
             f"[dim]Default commands for your platform: {URL_HANDLER.get(platform.system(), 'unknown')}[/dim]"
         )
-
-    if not 0 <= args.retries <= 5:
-        parser.error("--retries must be between 0 and 5")
 
     searxng = SearXNGClient(
         url=args.searxng_url,
