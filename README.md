@@ -489,9 +489,10 @@ itself), so review any handler script before running it.
 **Error:: Client error '429 Too Many Requests' for url
 '<https://searxng.example.com>'**
 
-The SearXNG server is limiting access to the search API. Update server limiter
-setting or disable limiter for private instances in the service
-`searxng/settings.toml`
+The SearXNG server is limiting access to the search API. On your instance,
+disable the limiter (or raise its limits) in `searxng/settings.yml`
+(`server.limiter: false`) and, when the limiter is enabled, tune its rules in
+`searxng/limiter.toml`.
 
 **Error: Could not decode JSON response.**
 
