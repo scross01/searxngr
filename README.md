@@ -51,8 +51,8 @@ uv tool install searxngr
 
 ### uv from Git
 
-To try it without installing (runs from the repo's default branch; add
-`@v0.10.0` to pin a release tag):
+To try it without installing (runs from the repo's default branch; add `@v0.9.1`
+to pin a release tag - see the releases page for the newest tag):
 
 ```shell
 uvx git+https://github.com/scross01/searxngr
