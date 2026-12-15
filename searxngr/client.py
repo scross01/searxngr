@@ -16,9 +16,6 @@ from .constants import (
 )
 from .engines import extract_engines_from_preferences, normalize_category
 
-# Diagnostics must not corrupt machine-readable JSON on stdout.
-error_console = terminal.error
-
 
 class SearXNGError(Exception):
     """Base exception for SearXNG client errors"""
@@ -139,7 +136,7 @@ class SearXNGClient:
             if attempt == self.retries:
                 raise error from cause
             delay = min(0.25 * 2**attempt, 2.0)
-            error_console.print(
+            terminal.error.print(
                 f"Transient request failure; retry {attempt + 1}/{self.retries} in {delay:g}s.",
                 markup=False,
             )
@@ -197,7 +194,7 @@ class SearXNGClient:
         if http_method not in ("GET", "POST"):
             raise ValueError("Invalid http_method specified. Use 'GET' or 'POST'.")
         if engines and categories:
-            error_console.print("Engines setting ignored when using categories")
+            terminal.error.print("Engines setting ignored when using categories")
 
         body = {"q": f"site:{site} {query}" if site else query, "format": "json"}
         if categories:
@@ -247,8 +244,9 @@ class SearXNGClient:
                 for f in failures
             ):
                 raise SearXNGJSONError("Invalid SearXNG engine diagnostics")
+            # Diagnostics must not corrupt machine-readable JSON on stdout.
             for engine, error in sorted({tuple(f) for f in failures}):
-                error_console.print(f"Engine: {escape(clean_text(engine))} [red]{escape(clean_text(error))}[/red]")
+                terminal.error.print(f"Engine: {escape(clean_text(engine))} [red]{escape(clean_text(error))}[/red]")
 
             if not data["results"] and failures:
                 raise SearXNGEngineError(

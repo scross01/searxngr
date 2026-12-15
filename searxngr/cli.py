@@ -16,7 +16,6 @@ from .__version__ import __version__
 from .client import (
     SearXNGClient,
     SearXNGError,
-    error_console,
 )
 from .config import SearxngrConfig
 from .console import clean_text, terminal
@@ -56,7 +55,7 @@ def handle_results(
 
     if args.first or args.lucky:
         if not results:
-            error_console.print("[red]Error:[/red] No results found")
+            terminal.error.print("[red]Error:[/red] No results found")
             return 1
         if args.first:
             result = results[0]
@@ -64,7 +63,7 @@ def handle_results(
             result = random.choice(results)
         url = result.get("url")
         if not url:
-            error_console.print("[red]Error:[/red] No URL found in result")
+            terminal.error.print("[red]Error:[/red] No URL found in result")
             return 1
         return 0 if open_url(url, args.url_handler) else 1
 
@@ -358,10 +357,10 @@ def main() -> None:
 
     terminal.configure(history=[query], no_color=args.nocolor, debug=args.debug)
     if terminal.debug:
-        error_console.print(f"Config: {args}")
+        terminal.error.print(f"Config: {args}")
 
     if getattr(cfg, "load_error", None) and not args.config and not pre_args.version:
-        error_console.print(f"[red]Error:[/red] {escape(cfg.load_error or '')}")
+        terminal.error.print(f"[red]Error:[/red] {escape(cfg.load_error or '')}")
         sys.exit(1)
 
     if args.config:
@@ -384,18 +383,18 @@ def main() -> None:
             if fallback and shutil.which(fallback):
                 editor = fallback
             else:
-                error_console.print(
+                terminal.error.print(
                     "[red]Error:[/red] No editor found. Set $EDITOR environment variable or install an editor."
                 )
                 sys.exit(1)
         try:
             subprocess.run(split_command(editor) + [cfg.config_file], check=True)
         except FileNotFoundError:
-            error_console.print(f"[red]Error:[/red] Editor '{escape(editor)}' not found.")
-            error_console.print("Set the EDITOR environment variable or install an editor.")
+            terminal.error.print(f"[red]Error:[/red] Editor '{escape(editor)}' not found.")
+            terminal.error.print("Set the EDITOR environment variable or install an editor.")
             sys.exit(1)
         except subprocess.CalledProcessError as e:
-            error_console.print(f"[red]Error opening editor:[/red] {escape(str(e))}")
+            terminal.error.print(f"[red]Error opening editor:[/red] {escape(str(e))}")
             sys.exit(1)
         sys.exit(0)
     if args.version:
@@ -403,26 +402,26 @@ def main() -> None:
         sys.exit(0)
 
     if not args.searxng_url:
-        error_console.print(
+        terminal.error.print(
             "[red]Error:[/red] No SearXNG instance URL set. Use --searxng-url or run `searxngr --config`"
         )
-        error_console.print("Run `searxngr --help` for more options")
+        terminal.error.print("Run `searxngr --help` for more options")
         sys.exit(1)
     from .validation import validate_url_syntax
 
     if not validate_url_syntax(args.searxng_url):
-        error_console.print(
+        terminal.error.print(
             f"[red]Error:[/red] Invalid SearXNG instance URL: {escape(args.searxng_url)}. "
             "URL must start with http:// or https:// followed by a hostname."
         )
         sys.exit(1)
     if args.safe_search and not is_valid_safe_search(args.safe_search):
-        error_console.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
+        terminal.error.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
         sys.exit(1)
     if args.time_range:
         normalized_time_range, time_range_error = resolve_time_range(args.time_range)
         if time_range_error is not None:
-            error_console.print(f"[red]Error:[/red] {escape(time_range_error)}")
+            terminal.error.print(f"[red]Error:[/red] {escape(time_range_error)}")
             sys.exit(1)
         args.time_range = normalized_time_range
     shortcut_categories = [
@@ -435,7 +434,7 @@ def main() -> None:
     selected = [(flag, category) for flag, enabled, category in shortcut_categories if enabled]
     if len(selected) > 1:
         flags = ", ".join(flag for flag, _ in selected)
-        error_console.print(f"[red]Error:[/red] You can only use one of {flags} at a time.")
+        terminal.error.print(f"[red]Error:[/red] You can only use one of {flags} at a time.")
         sys.exit(1)
     if selected:
         args.categories = [selected[0][1]]
@@ -451,20 +450,20 @@ def main() -> None:
     from .validation import validate_url_handler
 
     if args.url_handler and not validate_url_handler(args.url_handler):
-        error_console.print(
+        terminal.error.print(
             f"[yellow]Warning:[/yellow] The url-handler command '{escape(args.url_handler)}' is not found or not executable."
         )
-        error_console.print("Make sure the command exists in your PATH or provide a full path to the executable.")
-        error_console.print(
+        terminal.error.print("Make sure the command exists in your PATH or provide a full path to the executable.")
+        terminal.error.print(
             f"[dim]Default commands for your platform: {URL_HANDLER.get(platform.system(), 'unknown')}[/dim]"
         )
     if args.secondary_url_handler and not validate_url_handler(args.secondary_url_handler):
-        error_console.print(
+        terminal.error.print(
             f"[yellow]Warning:[/yellow] The secondary-url-handler command "
             f"'{escape(args.secondary_url_handler)}' is not found or not executable."
         )
-        error_console.print("Make sure the command exists in your PATH or provide a full path to the executable.")
-        error_console.print(
+        terminal.error.print("Make sure the command exists in your PATH or provide a full path to the executable.")
+        terminal.error.print(
             f"[dim]Default commands for your platform: {URL_HANDLER.get(platform.system(), 'unknown')}[/dim]"
         )
 
@@ -483,7 +482,7 @@ def main() -> None:
         try:
             engines = searxng.engines()
         except SearXNGError as e:
-            error_console.print(f"[red]Error:[/red] {escape(str(e))}")
+            terminal.error.print(f"[red]Error:[/red] {escape(str(e))}")
             sys.exit(1)
 
         table = Table()
@@ -510,7 +509,7 @@ def main() -> None:
         try:
             categories = searxng.categories()
         except SearXNGError as e:
-            error_console.print(f"[red]Error:[/red] {escape(str(e))}")
+            terminal.error.print(f"[red]Error:[/red] {escape(str(e))}")
             sys.exit(1)
         table = Table(leading=True)
         table.add_column("Category", style="cyan", no_wrap=True)
@@ -547,14 +546,14 @@ def main() -> None:
                     categories=args.categories,
                 )
             except SearXNGError as e:
-                error_console.print(f"Error: {e}", markup=False)
+                terminal.error.print(f"Error: {e}", markup=False)
                 if session.results:
                     break
                 sys.exit(1)
             new_results = session.add_page(query_results)
             pages_fetched += 1
             if not new_results and session.results and pages_fetched > 1:
-                error_console.print("End of results: no more results to load.")
+                terminal.error.print("End of results: no more results to load.")
             if args.json or not new_results:
                 break
 

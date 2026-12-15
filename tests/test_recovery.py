@@ -62,7 +62,7 @@ def client_factory():
 
 
 @pytest.fixture
-def error_console_proxy(monkeypatch):
+def stderr_console_proxy(monkeypatch):
     """Capture client diagnostics through a console that always emits ANSI.
 
     The client module builds its own stderr console at import time; rich
@@ -76,7 +76,7 @@ def error_console_proxy(monkeypatch):
     monkeypatch.delenv("NO_COLOR", raising=False)
     buffer = io.StringIO()
     forced = Console(file=buffer, stderr=True, force_terminal=True, color_system="truecolor")
-    monkeypatch.setattr(client_module, "error_console", forced)
+    monkeypatch.setattr(client_module.terminal, "error", forced)
     return buffer
 
 
@@ -156,7 +156,7 @@ def test_invalid_schema_does_not_crash_or_retry(client_factory, payload):
     assert len(requests) == 1
 
 
-def test_engine_failure_diagnostic_is_red_on_stderr(client_factory, error_console_proxy, no_wait):
+def test_engine_failure_diagnostic_is_red_on_stderr(client_factory, stderr_console_proxy, no_wait):
     """Regression (aeded1f): engine diagnostics keep 0.8.2's red styling.
 
     v0.8.2 rendered `Engine: <name> [red]<error>[/red]`; the fork's stderr
@@ -170,7 +170,7 @@ def test_engine_failure_diagnostic_is_red_on_stderr(client_factory, error_consol
     with pytest.raises(SearXNGEngineError, match="search engines failed"):
         client.search("query")
 
-    rendered = error_console_proxy.getvalue()
+    rendered = stderr_console_proxy.getvalue()
     # Red ANSI wraps the error text, not the engine name (0.8.2 rendering).
     assert "Engine: google cse \x1b[31mSuspended: too many requests\x1b[0m" in rendered
     # Markup is parsed, not printed literally.
@@ -186,7 +186,7 @@ def test_engine_failure_diagnostic_respects_no_color_env(client_factory, monkeyp
 
     buffer = io.StringIO()
     no_color_console = Console(file=buffer, stderr=True, force_terminal=True)
-    monkeypatch.setattr(client_module, "error_console", no_color_console)
+    monkeypatch.setattr(client_module.terminal, "error", no_color_console)
 
     failures = [["google cse", "Suspended: too many requests"]]
     client, _ = client_factory([{"results": [], "unresponsive_engines": failures}])
@@ -198,7 +198,7 @@ def test_engine_failure_diagnostic_respects_no_color_env(client_factory, monkeyp
     assert "Engine: google cse Suspended: too many requests" in rendered
 
 
-def test_engine_failure_markup_payload_is_literal(client_factory, error_console_proxy):
+def test_engine_failure_markup_payload_is_literal(client_factory, stderr_console_proxy):
     """Remote engine/error strings containing Rich markup render as data.
 
     The application-owned ``[red]`` wrapper must still style the error text,
@@ -216,7 +216,7 @@ def test_engine_failure_markup_payload_is_literal(client_factory, error_console_
     with pytest.raises(SearXNGEngineError, match="search engines failed"):
         client.search("query")
 
-    rendered = error_console_proxy.getvalue()
+    rendered = stderr_console_proxy.getvalue()
     # No OSC-8 hyperlink was created from the remote payload.
     assert "\x1b]8" not in rendered
     # The literal payload text is still visible as inert data.

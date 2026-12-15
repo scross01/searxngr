@@ -87,7 +87,7 @@ def print_results(
                     published_date = format_date(parsed_date)
             except Exception as e:
                 if terminal.debug:
-                    console.print(f"[dim]Error parsing date: {escape(_clean(str(e)))}[/dim]")
+                    terminal.error.print(f"[dim]Error parsing date: {escape(_clean(str(e)))}[/dim]")
 
         console.print(
             f" [cyan]{i:>2}.[/cyan] [bold green]{title}[/bold green] [yellow]\\[{domain}][/yellow]",
