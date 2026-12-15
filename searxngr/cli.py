@@ -18,7 +18,7 @@ from .client import (
     SearXNGClient,
     SearXNGError,
 )
-from .config import SearxngrConfig
+from .config import ConfigError, SearxngrConfig
 from .console import clean_text, terminal
 from .constants import SEARXNG_CATEGORIES, TIME_RANGE_OPTIONS, URL_HANDLER
 from .formatter import print_results
@@ -345,9 +345,7 @@ def main() -> None:
         console.print(__version__)
         sys.exit(0)
 
-    skip_config_creation = not pre_args.config
-
-    cfg = SearxngrConfig(skip_config_creation=skip_config_creation)
+    cfg = SearxngrConfig()
 
     parser = create_parser(cfg)
     args = parser.parse_args()
@@ -368,7 +366,11 @@ def main() -> None:
 
     if args.config:
         if not os.path.exists(cfg.config_file):
-            cfg.create_config_file()
+            try:
+                cfg.create_config_file()
+            except ConfigError as exc:
+                terminal.error.print(f"[red]Error:[/red] {escape(str(exc))}")
+                sys.exit(1)
             sys.exit(0)
         console.print(f"opening {cfg.config_file}")
         editor = os.environ.get("EDITOR")

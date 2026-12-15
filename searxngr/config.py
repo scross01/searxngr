@@ -6,7 +6,6 @@ import shlex
 import shutil
 import stat
 import subprocess
-import sys
 import textwrap
 
 import httpx
@@ -34,18 +33,18 @@ from .validation import is_valid_safe_search, split_command, validate_url_handle
 console = terminal.result
 
 
+class ConfigError(Exception):
+    """A configuration flow failed; the caller decides how to report and exit."""
+
+
 def _prompt(message: str) -> str:
-    """Read a line from stdin, failing cleanly when no input is available."""
+    """Read a line from stdin, raising ConfigError when no input is available."""
     try:
         return input(message)
-    except EOFError:
-        terminal.error.print(
-            "[red]Error:[/red] No input available. Run `searxngr --config` from an interactive terminal."
-        )
-        sys.exit(1)
-    except KeyboardInterrupt:
-        terminal.error.print("\n[yellow]Interrupted.[/yellow]")
-        sys.exit(1)
+    except EOFError as exc:
+        raise ConfigError("No input available. Run `searxngr --config` from an interactive terminal.") from exc
+    except KeyboardInterrupt as exc:
+        raise ConfigError("Interrupted.") from exc
 
 
 class SearxngrConfig:
@@ -53,7 +52,6 @@ class SearxngrConfig:
         self,
         config_path: str | None = None,
         config_file: str | None = None,
-        skip_config_creation: bool = False,
     ) -> None:
         if config_path:
             self.config_path = config_path
@@ -66,10 +64,6 @@ class SearxngrConfig:
             self.config_file = os.path.join(self.config_path, CONFIG_FILE)
 
         self.load_error: str | None = None
-        if not os.path.exists(self.config_file):
-            if not skip_config_creation:
-                self.create_config_file()
-
         self.load_config()
 
     def create_config_file(self):
@@ -90,9 +84,7 @@ class SearxngrConfig:
 
         valid, message = self.validate_searxng_url(searxng_url, not no_verify_ssl)
         if not valid:
-            console.print(f"[red]Error:[/red] {message}")
-            console.print("Please check the URL and try again.")
-            sys.exit(1)
+            raise ConfigError(f"{message}\nPlease check the URL and try again.")
         else:
             console.print("Connection successful.")
 
@@ -155,11 +147,9 @@ class SearxngrConfig:
             with open(file, "w", encoding="utf-8") as f:
                 f.write(default_config)
         except OSError as e:
-            console.print(f"[red]Error:[/red] Could not write config file: {e}")
-            sys.exit(1)
+            raise ConfigError(f"Could not write config file: {e}") from e
 
         console.print("Initial settings created. Run 'searxngr --config' again to edit all settings.")
-        sys.exit(0)
 
     def validate_searxng_url(self, url: str, verify_ssl: bool) -> tuple[bool, str]:
         try:

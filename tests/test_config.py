@@ -8,7 +8,7 @@ from unittest.mock import mock_open, patch
 import httpx
 import pytest
 
-from searxngr.config import SearxngrConfig
+from searxngr.config import ConfigError, SearxngrConfig
 
 
 class TestSearxngrConfig:
@@ -106,7 +106,7 @@ categories = news general
             "test_list_one_item": "item1",
         }
 
-        config = SearxngrConfig(config_path=str(tmp_path), skip_config_creation=True)
+        config = SearxngrConfig(config_path=str(tmp_path))
 
         # Test string helper
         result = config.get_config_str(parser, "test_string", "default")
@@ -191,7 +191,7 @@ def test_missing_section_does_not_launch_setup(tmp_path, monkeypatch):
     created = []
     monkeypatch.setattr(SearxngrConfig, "create_config_file", lambda self: created.append(True))
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     assert config.load_error is not None
     assert created == []
@@ -202,7 +202,7 @@ def test_docker_config_file_loads():
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[1] / "docker/config/searxngr/config.ini"
-    config = SearxngrConfig(config_file=str(path), skip_config_creation=True)
+    config = SearxngrConfig(config_file=str(path))
     assert config.load_error is None
     assert config.searxng_url == "http://searxng:8080/"
 
@@ -223,7 +223,7 @@ safe_search = bogus
         encoding="utf-8",
     )
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
     captured = capsys.readouterr()
 
     assert config.result_count == 10
@@ -242,7 +242,7 @@ def test_percent_values_round_trip_literally(tmp_path):
     content = "[searxngr]\nsearxng_url = https://example.com/%20path\nsearxng_password = p%ss%word\nexpand = false\n"
     config_file.write_text(content, encoding="utf-8")
 
-    config = SearxngrConfig(config_path=str(config_dir), config_file=str(config_file), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir), config_file=str(config_file))
 
     assert config.load_error is None
     assert config.searxng_url == "https://example.com/%20path"
@@ -252,7 +252,7 @@ def test_percent_values_round_trip_literally(tmp_path):
 
 
 def test_explicit_false_boolean_is_preserved_with_true_default(tmp_path):
-    config = SearxngrConfig(config_path=str(tmp_path), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(tmp_path))
     parser = configparser.ConfigParser(interpolation=None)
     parser.read_dict({"searxngr": {"test_bool_false": "false"}})
 
@@ -274,7 +274,7 @@ expand = not-a-bool
         encoding="utf-8",
     )
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
     captured = capsys.readouterr()
 
     assert config.result_count == 10
@@ -290,7 +290,7 @@ def test_non_utf8_config_file_reports_load_error(tmp_path):
     config_dir.mkdir()
     (config_dir / "config.ini").write_bytes(b"[searxngr]\nsearxng_url = http://x\n\xff\xfe\n")
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     assert config.load_error is not None
     assert "config.ini" in config.load_error
@@ -304,7 +304,7 @@ def test_invalid_http_method_falls_back_to_default(tmp_path, capsys):
         encoding="utf-8",
     )
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
     captured = capsys.readouterr()
 
     assert config.http_method == "GET"
@@ -335,20 +335,18 @@ def _http_status_error() -> httpx.HTTPStatusError:
 
 def test_create_config_wizard_writes_loadable_config(tmp_path, monkeypatch):
     config_dir = tmp_path / "searxngr"
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     answers = iter(["https://example.com", ""])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
     monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
     monkeypatch.setattr("searxngr.config.validate_url_handler", lambda handler: True)
 
-    with pytest.raises(SystemExit) as exc_info:
-        config.create_config_file()
+    config.create_config_file()
 
-    assert exc_info.value.code == 0
     assert (config_dir / "config.ini").exists()
 
-    loaded = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    loaded = SearxngrConfig(config_path=str(config_dir))
     assert loaded.load_error is None
     assert loaded.searxng_url == "https://example.com"
 
@@ -380,7 +378,7 @@ def test_validate_searxng_url_failure_branches(exc_factory, fragment):
 
 def test_wizard_probe_failure_exits_without_writing(tmp_path, monkeypatch):
     config_dir = tmp_path / "searxngr"
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     answers = iter(["https://example.com", ""])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
@@ -388,16 +386,15 @@ def test_wizard_probe_failure_exits_without_writing(tmp_path, monkeypatch):
     with patch("searxngr.config.httpx.Client") as client_cls:
         client_cls.return_value.__enter__.return_value.get.side_effect = httpx.ConnectError("refused")
 
-        with pytest.raises(SystemExit) as exc_info:
+        with pytest.raises(ConfigError, match="Could not connect"):
             config.create_config_file()
 
-    assert exc_info.value.code == 1
     assert not (config_dir / "config.ini").exists()
 
 
 def test_wizard_handler_fallback_prompt_writes_resolved_handler(tmp_path, monkeypatch):
     config_dir = tmp_path / "searxngr"
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     answers = iter(["http://example.com", "custom"])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
@@ -405,30 +402,27 @@ def test_wizard_handler_fallback_prompt_writes_resolved_handler(tmp_path, monkey
     monkeypatch.setattr("searxngr.config.validate_url_handler", lambda handler: False)
     monkeypatch.setattr("searxngr.config.shutil.which", lambda command: "/usr/bin/custom")
 
-    with pytest.raises(SystemExit) as exc_info:
-        config.create_config_file()
+    config.create_config_file()
 
-    assert exc_info.value.code == 0
     written = (config_dir / "config.ini").read_text(encoding="utf-8")
     assert "url_handler = /usr/bin/custom" in written
 
 
 def test_template_keys_are_loaded(tmp_path, monkeypatch):
     config_dir = tmp_path / "searxngr"
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     answers = iter(["https://example.com", ""])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
     monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
     monkeypatch.setattr("searxngr.config.validate_url_handler", lambda handler: True)
 
-    with pytest.raises(SystemExit):
-        config.create_config_file()
+    config.create_config_file()
 
     written = (config_dir / "config.ini").read_text(encoding="utf-8")
     parser = configparser.ConfigParser(interpolation=None)
     parser.read_string(written)
-    loaded = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    loaded = SearxngrConfig(config_path=str(config_dir))
 
     aliases = {"timeout": "http_timeout"}
     for key in parser["searxngr"]:
@@ -451,25 +445,24 @@ def test_unreadable_config_file_reports_load_error(tmp_path, monkeypatch):
         return real_open(path, *args, **kwargs)
 
     monkeypatch.setattr("searxngr.config.open", failing_open, raising=False)
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     assert config.load_error is not None
     assert "Permission denied" in config.load_error
 
 
-def test_wizard_eof_exits_cleanly(tmp_path, monkeypatch, capsys):
+def test_wizard_eof_exits_cleanly(tmp_path, monkeypatch):
     config_dir = tmp_path / "searxngr"
     config_dir.mkdir()
+    config = SearxngrConfig(config_path=str(config_dir))
 
     def raise_eof(prompt=""):
         raise EOFError
 
     monkeypatch.setattr(builtins, "input", raise_eof)
-    with pytest.raises(SystemExit) as excinfo:
-        SearxngrConfig(config_path=str(config_dir), skip_config_creation=False)
+    with pytest.raises(ConfigError, match="No input available"):
+        config.create_config_file()
 
-    assert excinfo.value.code == 1
-    assert "No input available" in capsys.readouterr().err
     assert not (config_dir / "config.ini").exists()
 
 
@@ -483,7 +476,7 @@ def test_env_vars_override_config(tmp_path, monkeypatch):
     monkeypatch.setenv("SEARXNG_USERNAME", "env-user")
     monkeypatch.setenv("SEARXNG_PASSWORD", "env-pass")
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     assert config.searxng_username == "env-user"
     assert config.searxng_password == "env-pass"
@@ -499,7 +492,7 @@ def test_env_vars_absent_uses_config(tmp_path, monkeypatch):
         encoding="utf-8",
     )
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     assert config.searxng_username == "file-user"
     assert config.searxng_password == "file-pass"
@@ -515,7 +508,7 @@ def test_partial_env_var_falls_back_per_field(tmp_path, monkeypatch):
         encoding="utf-8",
     )
 
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     assert config.searxng_username == "env-user"
     assert config.searxng_password == "file-pass"
@@ -529,7 +522,7 @@ def test_insecure_config_permissions_warn_when_credentials_present(tmp_path, cap
     config_file.write_text("[searxngr]\nsearxng_url = http://x\nsearxng_password = secret\n", encoding="utf-8")
     config_file.chmod(0o644)
 
-    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    SearxngrConfig(config_path=str(config_dir))
 
     assert "chmod 600" in capsys.readouterr().err
 
@@ -542,7 +535,7 @@ def test_secure_config_permissions_are_silent(tmp_path, capsys):
     config_file.write_text("[searxngr]\nsearxng_url = http://x\nsearxng_password = secret\n", encoding="utf-8")
     config_file.chmod(0o600)
 
-    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    SearxngrConfig(config_path=str(config_dir))
 
     assert "chmod 600" not in capsys.readouterr().err
 
@@ -555,7 +548,7 @@ def test_insecure_config_permissions_without_credentials_are_silent(tmp_path, ca
     config_file.write_text("[searxngr]\nsearxng_url = http://x\n", encoding="utf-8")
     config_file.chmod(0o644)
 
-    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    SearxngrConfig(config_path=str(config_dir))
 
     assert "chmod 600" not in capsys.readouterr().err
 
@@ -564,23 +557,21 @@ def test_empty_url_handler_falls_back_to_platform_default(tmp_path, monkeypatch)
     monkeypatch.setattr("searxngr.config.platform.system", lambda: "Darwin")
     config_file = tmp_path / "config.ini"
     config_file.write_text("[searxngr]\nurl_handler =\n", encoding="utf-8")
-    config = SearxngrConfig(config_file=str(config_file), skip_config_creation=True)
+    config = SearxngrConfig(config_file=str(config_file))
     assert config.url_handler == "open"
 
 
 def test_wizard_writes_to_relative_config_path_once(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    config = SearxngrConfig(config_path=".config/searxngr", skip_config_creation=True)
+    config = SearxngrConfig(config_path=".config/searxngr")
 
     answers = iter(["https://example.com", ""])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
     monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
     monkeypatch.setattr("searxngr.config.validate_url_handler", lambda handler: True)
 
-    with pytest.raises(SystemExit) as exc_info:
-        config.create_config_file()
+    config.create_config_file()
 
-    assert exc_info.value.code == 0
     assert (tmp_path / ".config" / "searxngr" / "config.ini").exists()
     assert not (tmp_path / ".config" / "searxngr" / ".config").exists()
 
@@ -593,7 +584,7 @@ def test_writable_config_permissions_warn_without_credentials(tmp_path, capsys):
     config_file.write_text("[searxngr]\nsearxng_url = http://x\n", encoding="utf-8")
     config_file.chmod(0o666)
 
-    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    SearxngrConfig(config_path=str(config_dir))
 
     err = capsys.readouterr().err
     assert "writable by group/others" in err
@@ -602,7 +593,7 @@ def test_writable_config_permissions_warn_without_credentials(tmp_path, capsys):
 
 def test_wizard_reprompts_on_unbalanced_quote(tmp_path, monkeypatch, capsys):
     config_dir = tmp_path / "searxngr"
-    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    config = SearxngrConfig(config_path=str(config_dir))
 
     answers = iter(["https://example.com", "", 'open "', "custom"])
     monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
@@ -610,26 +601,23 @@ def test_wizard_reprompts_on_unbalanced_quote(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("searxngr.config.validate_url_handler", lambda handler: False)
     monkeypatch.setattr("searxngr.config.shutil.which", lambda command: "/usr/bin/custom")
 
-    with pytest.raises(SystemExit) as exc_info:
-        config.create_config_file()
+    config.create_config_file()
 
-    assert exc_info.value.code == 0
     written = (config_dir / "config.ini").read_text(encoding="utf-8")
     assert "url_handler = /usr/bin/custom" in written
     assert "Check your quotes" in capsys.readouterr().out
 
 
-def test_wizard_keyboard_interrupt_exits_cleanly(tmp_path, monkeypatch, capsys):
+def test_wizard_keyboard_interrupt_exits_cleanly(tmp_path, monkeypatch):
     config_dir = tmp_path / "searxngr"
     config_dir.mkdir()
+    config = SearxngrConfig(config_path=str(config_dir))
 
     def raise_interrupt(prompt=""):
         raise KeyboardInterrupt
 
     monkeypatch.setattr(builtins, "input", raise_interrupt)
-    with pytest.raises(SystemExit) as excinfo:
-        SearxngrConfig(config_path=str(config_dir), skip_config_creation=False)
+    with pytest.raises(ConfigError, match="Interrupted"):
+        config.create_config_file()
 
-    assert excinfo.value.code == 1
-    assert "Interrupted" in capsys.readouterr().err
     assert not (config_dir / "config.ini").exists()

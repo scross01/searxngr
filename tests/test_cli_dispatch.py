@@ -12,7 +12,7 @@ import pytest
 
 from searxngr import cli
 from searxngr.client import SearXNGError
-from searxngr.config import SearxngrConfig
+from searxngr.config import ConfigError, SearxngrConfig
 from searxngr.console import terminal
 
 
@@ -103,6 +103,16 @@ def test_config_with_missing_file_enters_wizard(monkeypatch, tmp_path):
 
     assert code == 0
     assert create_config_file.called
+
+
+def test_config_wizard_failure_exits_one(monkeypatch, tmp_path, capsys):
+    (tmp_path / "searxngr" / "config.ini").unlink()
+    monkeypatch.setattr(SearxngrConfig, "create_config_file", MagicMock(side_effect=ConfigError("boom")))
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 1
+    assert "boom" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
