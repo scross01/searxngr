@@ -83,8 +83,10 @@ Contributions are accepted through pull requests.
 ## Configuration
 
 The `searxngr` configuration is stored in
-`$XDG_CONFIG_HOME/searxngr/config.ini`, on Mac and Linux this is typical under
-`$HOME/.config` and on Windows its under `%APPDATA%`.
+`$XDG_CONFIG_HOME/searxngr/config.ini`. When `XDG_CONFIG_HOME` is not set (or is
+not an absolute path) the XDG default `~/.config/searxngr/config.ini` is used on
+every platform, including Windows (`%USERPROFILE%\.config`); set
+`XDG_CONFIG_HOME` to override it.
 
 ### First-Time Setup
 
