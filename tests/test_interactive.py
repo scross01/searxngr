@@ -436,6 +436,58 @@ class TestInteractive:
         assert mock_args.engines == ["google"]
         assert "bing" not in mock_args.engines
 
+    def test_engine_edit_fetches_preferences_once(self):
+        """e +x -y fetches the preferences page once, not once per validation"""
+        mock_args = MockArgs()
+        mock_args.engines = []
+        searxng = MagicMock()
+        searxng.engines.return_value = [
+            {"name": "foo"},
+            {"name": "bar"},
+        ]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["e +foo -bar", "q"]
+
+            with pytest.raises(SystemExit):
+                run_session_loop(
+                    mock_args,
+                    [],
+                    query="test",
+                    start_at=0,
+                    pageno=1,
+                    searxng=searxng,
+                )
+
+        assert searxng.engines.call_count == 1
+        assert mock_args.engines == ["foo"]
+
+    def test_engine_edit_fetch_failure_warns_once(self):
+        """A failed fetch warns once and keeps the unvalidated modifiers as-is"""
+        mock_args = MockArgs()
+        mock_args.engines = ["foo"]
+        searxng = MagicMock()
+        searxng.engines.side_effect = RuntimeError("boom")
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["e +foo -bar", "q"]
+
+            with patch("searxngr.interactive.terminal.error") as mock_error:
+                with pytest.raises(SystemExit):
+                    run_session_loop(
+                        mock_args,
+                        [],
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=searxng,
+                    )
+
+        warnings = [call for call in mock_error.print.call_args_list if "Engine validation skipped" in str(call)]
+        assert len(warnings) == 1
+        assert searxng.engines.call_count == 1
+        assert mock_args.engines == ["foo"]
+
     # ------------------------------------------------------------------
     # Clipboard (c N / C N) — plan 008
     # ------------------------------------------------------------------

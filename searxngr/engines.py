@@ -30,23 +30,27 @@ def parse_engine_command(engine_input: str) -> tuple:
     return to_add, to_remove, replacement_list, has_modifiers
 
 
-def validate_engines(engines: list[str], searxng_client) -> tuple:
-    try:
-        available_engines = searxng_client.engines()
-        available_engine_names = {engine["name"] for engine in available_engines}
-    except Exception as e:
-        terminal.error.print(
-            f"[red]Error:[/red] Could not fetch available engines from SearXNG instance. "
-            f"Please check your SearXNG instance URL and network connection. Error: {escape(str(e))}"
-        )
-        terminal.error.print("[yellow]Note:[/yellow] Engine validation skipped, using provided engines as-is.")
-        return engines, []
+def _warn_engine_validation_skipped(error: Exception) -> None:
+    terminal.error.print(
+        f"[red]Error:[/red] Could not fetch available engines from SearXNG instance. "
+        f"Please check your SearXNG instance URL and network connection. Error: {escape(str(error))}"
+    )
+    terminal.error.print("[yellow]Note:[/yellow] Engine validation skipped, using provided engines as-is.")
+
+
+def validate_engines(engines: list[str], searxng_client, available_names: set[str] | None = None) -> tuple:
+    if available_names is None:
+        try:
+            available_names = {engine["name"] for engine in searxng_client.engines()}
+        except Exception as e:
+            _warn_engine_validation_skipped(e)
+            return engines, []
 
     valid_engines = []
     invalid_engines = []
 
     for engine in engines:
-        if engine in available_engine_names:
+        if engine in available_names:
             valid_engines.append(engine)
         else:
             invalid_engines.append(engine)
@@ -67,17 +71,19 @@ def extract_engines_from_preferences(html_content: str) -> list[dict[str, Any]]:
     soup = BeautifulSoup(html_content, "html.parser")
     engines = []
 
-    engine_rows = soup.find_all("tr", class_="pref-group")
-
-    for row in engine_rows:
+    in_engine_group = False
+    for row in soup.find_all("tr"):
         if row.th and row.th.get("colspan") == "2":
-            engine_rows_in_category = row.find_next_siblings("tr")
+            in_engine_group = True
+            continue
 
-            for engine_row in engine_rows_in_category:
-                if engine_row.find("th", class_="name"):
-                    engine_entry = _extract_engine_info(engine_row)
-                    if engine_entry:
-                        engines.append(engine_entry)
+        if not in_engine_group:
+            continue
+
+        if row.find("th", class_="name"):
+            engine_entry = _extract_engine_info(row)
+            if engine_entry:
+                engines.append(engine_entry)
 
     unique_engines = {}
     for engine in engines:

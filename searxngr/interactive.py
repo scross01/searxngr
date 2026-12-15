@@ -196,7 +196,7 @@ def interactive_loop(
                 session.reset()
                 break
         elif new_query.strip() == "e" or new_query.strip().startswith("e "):
-            from .engines import parse_engine_command, validate_engines
+            from .engines import _warn_engine_validation_skipped, parse_engine_command, validate_engines
 
             engine_input = new_query[2:].strip()
             if not engine_input:
@@ -217,21 +217,34 @@ def interactive_loop(
                 engines_to_add = []
                 engines_to_remove = []
 
-                if to_add:
-                    valid_add, invalid_add = validate_engines(to_add, searxng)
-                    engines_to_add.extend(valid_add)
-                    if invalid_add:
-                        terminal.error.print(
-                            f"[yellow]Warning:[/yellow] Invalid engines to add: {escape(', '.join(invalid_add))}"
-                        )
+                available_names = None
+                fetch_error = None
+                if to_add or to_remove:
+                    try:
+                        available_names = {engine["name"] for engine in searxng.engines()}
+                    except Exception as exc:
+                        fetch_error = exc
 
-                if to_remove:
-                    valid_remove, invalid_remove = validate_engines(to_remove, searxng)
-                    engines_to_remove.extend(valid_remove)
-                    if invalid_remove:
-                        terminal.error.print(
-                            f"[yellow]Warning:[/yellow] Invalid engines to remove: {escape(', '.join(invalid_remove))}"
-                        )
+                if fetch_error is not None:
+                    _warn_engine_validation_skipped(fetch_error)
+                    engines_to_add.extend(to_add)
+                    engines_to_remove.extend(to_remove)
+                else:
+                    if to_add:
+                        valid_add, invalid_add = validate_engines(to_add, searxng, available_names)
+                        engines_to_add.extend(valid_add)
+                        if invalid_add:
+                            terminal.error.print(
+                                f"[yellow]Warning:[/yellow] Invalid engines to add: {escape(', '.join(invalid_add))}"
+                            )
+
+                    if to_remove:
+                        valid_remove, invalid_remove = validate_engines(to_remove, searxng, available_names)
+                        engines_to_remove.extend(valid_remove)
+                        if invalid_remove:
+                            terminal.error.print(
+                                f"[yellow]Warning:[/yellow] Invalid engines to remove: {escape(', '.join(invalid_remove))}"
+                            )
 
                 if engines_to_add or engines_to_remove:
                     for engine in engines_to_remove:
