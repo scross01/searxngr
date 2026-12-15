@@ -409,3 +409,25 @@ def test_wizard_handler_fallback_prompt_writes_resolved_handler(tmp_path, monkey
     assert exc_info.value.code == 0
     written = (config_dir / "config.ini").read_text(encoding="utf-8")
     assert "url_handler = /usr/bin/custom" in written
+
+
+def test_template_keys_are_loaded(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    answers = iter(["https://example.com", ""])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+    monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
+    monkeypatch.setattr("searxngr.validation.validate_url_handler", lambda handler: True)
+
+    with pytest.raises(SystemExit):
+        config.create_config_file()
+
+    written = (config_dir / "config.ini").read_text(encoding="utf-8")
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read_string(written)
+    loaded = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    aliases = {"timeout": "http_timeout"}
+    for key in parser["searxngr"]:
+        assert aliases.get(key, key) in vars(loaded)

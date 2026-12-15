@@ -154,56 +154,48 @@ class SearxngrConfig:
         except Exception as e:
             return (False, f"Unable to access JSON API for {url}. {e}")
 
+    def _get_config_value(self, parser: configparser.ConfigParser, key: str, default, convert):
+        if "searxngr" not in parser or key not in parser["searxngr"]:
+            return default
+        try:
+            return convert(parser["searxngr"][key])
+        except (ValueError, KeyError) as ve:
+            terminal.error.print(
+                f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
+            )
+            return default
+
+    def get_config_str(self, parser: configparser.ConfigParser, key: str, default: str | None) -> str | None:
+        return self._get_config_value(parser, key, default, str)
+
+    def get_config_int(self, parser: configparser.ConfigParser, key: str, default: int) -> int:
+        return self._get_config_value(parser, key, default, int)
+
+    def get_config_float(self, parser: configparser.ConfigParser, key: str, default: float) -> float:
+        return self._get_config_value(parser, key, default, float)
+
+    def get_config_bool(self, parser: configparser.ConfigParser, key: str, default: bool) -> bool:
+        return self._get_config_value(parser, key, default, self._to_bool)
+
     def get_config_list(
         self, parser: configparser.ConfigParser, key: str, default: list[str] | None
     ) -> list[str] | None:
-        entry = parser["searxngr"][key] if "searxngr" in parser and key in parser["searxngr"] else default
-        if isinstance(entry, str):
-            if "," in entry:
-                entry = entry.strip().split(",")
-                entry = [e.strip() for e in entry]
-            else:
-                entry = entry.strip().split()
-                entry = [e.strip() for e in entry]
-        if entry == "" or entry == [] or entry == [""]:
-            entry = None
-        return entry
+        return self._get_config_value(parser, key, default, self._to_list)
 
-    def get_config_str(self, parser: configparser.ConfigParser, key: str, default: str | None) -> str | None:
-        try:
-            return parser["searxngr"][key] if "searxngr" in parser and key in parser["searxngr"] else default
-        except (ValueError, KeyError) as ve:
-            terminal.error.print(
-                f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
-            )
-            return default
+    @staticmethod
+    def _to_bool(value: str) -> bool:
+        lowered = value.strip().lower()
+        if lowered not in configparser.ConfigParser.BOOLEAN_STATES:
+            raise ValueError(f"Not a boolean: {value}")
+        return configparser.ConfigParser.BOOLEAN_STATES[lowered]
 
-    def get_config_int(self, parser: configparser.ConfigParser, key: str, default: int) -> int:
-        try:
-            return int(parser["searxngr"][key]) if "searxngr" in parser and key in parser["searxngr"] else default
-        except (ValueError, KeyError) as ve:
-            terminal.error.print(
-                f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
-            )
-            return default
-
-    def get_config_float(self, parser: configparser.ConfigParser, key: str, default: float) -> float:
-        try:
-            return float(parser["searxngr"][key]) if "searxngr" in parser and key in parser["searxngr"] else default
-        except (ValueError, KeyError) as ve:
-            terminal.error.print(
-                f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
-            )
-            return default
-
-    def get_config_bool(self, parser: configparser.ConfigParser, key: str, default: bool) -> bool:
-        try:
-            return parser["searxngr"].getboolean(key) if "searxngr" in parser and key in parser["searxngr"] else default
-        except (ValueError, KeyError) as ve:
-            terminal.error.print(
-                f'[red]Error:[/red] unable to set value for "{key}", using default setting "{default}". [dim]{ve}[/dim]'
-            )
-            return default
+    @staticmethod
+    def _to_list(value: str) -> list[str] | None:
+        if "," in value:
+            entry = [e.strip() for e in value.strip().split(",")]
+        else:
+            entry = [e.strip() for e in value.strip().split()]
+        return entry or None
 
     @classmethod
     def validate_category(cls, category: str) -> bool:
