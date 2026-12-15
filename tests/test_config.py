@@ -1,6 +1,10 @@
+import builtins
 import configparser
 import tempfile
 from unittest.mock import mock_open, patch
+
+import httpx
+import pytest
 
 from searxngr.config import SearxngrConfig
 
@@ -319,3 +323,89 @@ def test_setup_probe_client_is_context_managed():
     assert valid is True
     assert message == ""
     client_cls.return_value.__exit__.assert_called_once()
+
+
+def _http_status_error() -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", "https://example.com")
+    response = httpx.Response(500, request=request)
+    return httpx.HTTPStatusError("bad", request=request, response=response)
+
+
+def test_create_config_wizard_writes_loadable_config(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    answers = iter(["https://example.com", ""])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+    monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
+    monkeypatch.setattr("searxngr.constants.validate_url_handler", lambda handler: True)
+
+    with pytest.raises(SystemExit) as exc_info:
+        config.create_config_file()
+
+    assert exc_info.value.code == 0
+    assert (config_dir / "config.ini").exists()
+
+    loaded = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    assert loaded.load_error is None
+    assert loaded.searxng_url == "https://example.com"
+
+
+@pytest.mark.parametrize(
+    ("exc_factory", "fragment"),
+    [
+        (lambda: httpx.ConnectError("refused"), "Could not connect"),
+        (lambda: httpx.TimeoutException("slow"), "timed out"),
+        (_http_status_error, "HTTP 500"),
+        (lambda: RuntimeError("boom"), "Unable to access JSON API"),
+    ],
+    ids=["connect", "timeout", "status", "generic"],
+)
+def test_validate_searxng_url_failure_branches(exc_factory, fragment):
+    with patch("searxngr.config.httpx.Client") as client_cls:
+        client_cls.return_value.__enter__.return_value.get.side_effect = exc_factory()
+
+        valid, message = SearxngrConfig.validate_searxng_url(
+            SearxngrConfig.__new__(SearxngrConfig),
+            "https://example.com",
+            True,
+        )
+
+    assert valid is False
+    assert message
+    assert fragment in message
+
+
+def test_wizard_probe_failure_exits_without_writing(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    answers = iter(["https://example.com", ""])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+
+    with patch("searxngr.config.httpx.Client") as client_cls:
+        client_cls.return_value.__enter__.return_value.get.side_effect = httpx.ConnectError("refused")
+
+        with pytest.raises(SystemExit) as exc_info:
+            config.create_config_file()
+
+    assert exc_info.value.code == 1
+    assert not (config_dir / "config.ini").exists()
+
+
+def test_wizard_handler_fallback_prompt_writes_resolved_handler(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    answers = iter(["http://example.com", "custom"])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+    monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
+    monkeypatch.setattr("searxngr.constants.validate_url_handler", lambda handler: False)
+    monkeypatch.setattr("searxngr.config.shutil.which", lambda command: "/usr/bin/custom")
+
+    with pytest.raises(SystemExit) as exc_info:
+        config.create_config_file()
+
+    assert exc_info.value.code == 0
+    written = (config_dir / "config.ini").read_text(encoding="utf-8")
+    assert "url_handler = /usr/bin/custom" in written
