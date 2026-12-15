@@ -108,6 +108,8 @@ class SearXNGClient:
 
     def _request(self, method: str, path: str, headers: dict[str, str] | None = None, **kwargs) -> httpx.Response:
         headers = {**self.default_headers, **(headers or {})}
+        error: SearXNGError
+        cause: Exception
         for attempt in range(self.retries + 1):
             try:
                 response = getattr(self.client, method)(
@@ -140,6 +142,7 @@ class SearXNGClient:
                 markup=False,
             )
             time.sleep(delay)
+        raise AssertionError("unreachable: the retry loop returns or raises")
 
     def get(self, path: str, headers: dict[str, str] | None = None) -> httpx.Response:
         return self._request("get", path, headers)
@@ -163,10 +166,10 @@ class SearXNGClient:
         data = extract_engines_from_preferences(html)
         return data
 
-    def categories(self) -> dict[str, set]:
+    def categories(self) -> dict[str, set[str]]:
         html = self._fetch_preferences()
         data = extract_engines_from_preferences(html)
-        unique_categories = dict()
+        unique_categories: dict[str, set[str]] = dict()
         for engine in data:
             for category in engine["categories"]:
                 token = normalize_category(category)

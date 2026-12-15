@@ -1,4 +1,4 @@
-.PHONY: build install test test-integration test-live integration-up integration-down clean fmt lint check coverage help
+.PHONY: build install test test-integration test-live integration-up integration-down clean fmt lint typecheck check coverage help
 
 # Default: run the offline test suite
 all: test
@@ -36,6 +36,9 @@ fmt: ## Format code and docs
 
 lint: ## Run ruff lint (flake8-equivalent rules; gates)
 	uv run ruff check searxngr tests
+
+typecheck: ## Run mypy over the package
+	uv run mypy searxngr
 
 check: test ## Alias for test
 

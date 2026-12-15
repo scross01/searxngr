@@ -1,13 +1,16 @@
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from rich.markup import escape
 
 from .console import terminal
 
+if TYPE_CHECKING:
+    from .client import SearXNGClient
 
-def parse_engine_command(engine_input: str) -> tuple:
+
+def parse_engine_command(engine_input: str) -> tuple[list[str], list[str], list[str], bool]:
     to_add = []
     to_remove = []
     replacement_list = []
@@ -38,7 +41,9 @@ def _warn_engine_validation_skipped(error: Exception) -> None:
     terminal.error.print("[yellow]Note:[/yellow] Engine validation skipped, using provided engines as-is.")
 
 
-def validate_engines(engines: list[str], searxng_client, available_names: set[str] | None = None) -> tuple:
+def validate_engines(
+    engines: list[str], searxng_client: "SearXNGClient", available_names: set[str] | None = None
+) -> tuple[list[str], list[str]]:
     if available_names is None:
         try:
             available_names = {engine["name"] for engine in searxng_client.engines()}
@@ -101,7 +106,7 @@ def extract_engines_from_preferences(html_content: str) -> list[dict[str, Any]]:
     return sorted_engines
 
 
-def _extract_engine_info(engine_row: BeautifulSoup) -> dict[str, Any]:
+def _extract_engine_info(engine_row: Tag) -> dict[str, Any] | None:
     """Extract engine information from a single engine row."""
     name_element = engine_row.find("th", class_="name")
     if not name_element:
@@ -128,19 +133,22 @@ def _extract_engine_info(engine_row: BeautifulSoup) -> dict[str, Any]:
     }
 
 
-def _extract_engine_url(engine_row: BeautifulSoup) -> str:
+def _extract_engine_url(engine_row: Tag) -> str:
     """Extract engine URL from tooltip."""
     tooltip = engine_row.find("div", class_="engine-tooltip")
     if not tooltip:
         return ""
 
     link = tooltip.find("a")
-    return link.get("href", "") if link else ""
+    if not link:
+        return ""
+    href = link.get("href", "")
+    return href if isinstance(href, str) else ""
 
 
-def _extract_bangs(engine_row: BeautifulSoup) -> list[str]:
+def _extract_bangs(engine_row: Tag) -> list[str]:
     """Extract bang commands from shortcut column."""
-    bangs = []
+    bangs: list[str] = []
     shortcut_cell = engine_row.find("td", class_="shortcut")
     if not shortcut_cell:
         return bangs
@@ -154,9 +162,9 @@ def _extract_bangs(engine_row: BeautifulSoup) -> list[str]:
     return bangs
 
 
-def _extract_categories(engine_row: BeautifulSoup) -> list[str]:
+def _extract_categories(engine_row: Tag) -> list[str]:
     """Extract category bangs from tooltip."""
-    categories = []
+    categories: list[str] = []
     tooltip = engine_row.find("div", class_="engine-tooltip")
     if not tooltip:
         return categories
@@ -174,7 +182,7 @@ def _extract_categories(engine_row: BeautifulSoup) -> list[str]:
     return categories
 
 
-def _extract_reliability_and_errors(engine_row: BeautifulSoup) -> tuple:
+def _extract_reliability_and_errors(engine_row: Tag) -> tuple[str | None, str | None]:
     """Extract reliability score and error messages."""
     reliability = None
     errors = None

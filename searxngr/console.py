@@ -4,6 +4,7 @@ from typing import Any
 from prompt_toolkit import ANSI, PromptSession
 from prompt_toolkit.history import InMemoryHistory
 from rich.console import Console
+from rich.text import Text
 
 
 # This allows the prompt to accept up/down arrows for history navigation
@@ -27,7 +28,7 @@ class InteractiveConsole(Console):
 
     def input(
         self,
-        prompt: str = "",
+        prompt: str | Text = "",
         markup: bool = True,
         emoji: bool = True,
         password: bool = False,

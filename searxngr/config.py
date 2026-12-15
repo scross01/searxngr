@@ -302,17 +302,18 @@ class SearxngrConfig:
                 f"[yellow]Warning:[/yellow] Invalid timeout in configuration; using default {HTTP_TIMEOUT}."
             )
             self.http_timeout = HTTP_TIMEOUT
-        if self.http_method.upper() not in ("GET", "POST"):
+        http_method = (self.http_method or "").upper()
+        if http_method not in ("GET", "POST"):
             terminal.error.print(
                 f"[yellow]Warning:[/yellow] Invalid http_method in configuration; using default {HTTP_METHOD}."
             )
             self.http_method = HTTP_METHOD
         else:
-            self.http_method = self.http_method.upper()
+            self.http_method = http_method
         if not isinstance(self.retries, int) or not 0 <= self.retries <= 5:
             terminal.error.print("[yellow]Warning:[/yellow] Invalid retries in configuration; using default 2.")
             self.retries = 2
-        if not is_valid_safe_search(self.safe_search):
+        if not is_valid_safe_search(self.safe_search or ""):
             terminal.error.print(
                 f"[yellow]Warning:[/yellow] Invalid safe_search in configuration; using default {SAFE_SEARCH}."
             )

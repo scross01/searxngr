@@ -7,6 +7,7 @@ import random
 import shutil
 import subprocess
 import sys
+from typing import Any
 
 from rich.markup import escape
 from rich.table import Table
@@ -48,7 +49,7 @@ def parse_pre_args() -> argparse.Namespace:
 
 
 def handle_results(
-    results: list,
+    results: list[dict[str, Any]],
     args: argparse.Namespace,
     start_at: int = 0,
     count: int | None = None,
@@ -362,7 +363,7 @@ def main() -> None:
         error_console.print(f"Config: {args}")
 
     if getattr(cfg, "load_error", None) and not args.config and not pre_args.version:
-        error_console.print(f"[red]Error:[/red] {escape(cfg.load_error)}")
+        error_console.print(f"[red]Error:[/red] {escape(cfg.load_error or '')}")
         sys.exit(1)
 
     if args.config:

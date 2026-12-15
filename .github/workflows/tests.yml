@@ -22,6 +22,8 @@ jobs:
         run: uv run --locked ruff check .
       - name: Ruff format check
         run: uv run --locked ruff format --check .
+      - name: Mypy
+        run: uv run --locked mypy searxngr
 
   test:
     runs-on: ubuntu-latest
