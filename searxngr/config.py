@@ -125,7 +125,7 @@ class SearxngrConfig:
         """).split("\n", 1)[1:][0]
 
         try:
-            with open(file, "w") as f:
+            with open(file, "w", encoding="utf-8") as f:
                 f.write(default_config)
         except OSError as e:
             console.print(f"[red]Error:[/red] Could not write config file: {e}")
@@ -219,8 +219,8 @@ class SearxngrConfig:
 
         if os.path.exists(self.config_file):
             try:
-                parser.read(self.config_file)
-            except configparser.Error as exc:
+                parser.read(self.config_file, encoding="utf-8")
+            except (configparser.Error, UnicodeDecodeError, OSError) as exc:
                 self.load_error = f"Could not read configuration file {self.config_file}: {exc}"
                 parser = configparser.ConfigParser(interpolation=None)
             if "searxngr" not in parser:
@@ -267,6 +267,13 @@ class SearxngrConfig:
                 f"[yellow]Warning:[/yellow] Invalid timeout in configuration; using default {HTTP_TIMEOUT}."
             )
             self.http_timeout = HTTP_TIMEOUT
+        if self.http_method.upper() not in ("GET", "POST"):
+            terminal.error.print(
+                f"[yellow]Warning:[/yellow] Invalid http_method in configuration; using default {HTTP_METHOD}."
+            )
+            self.http_method = HTTP_METHOD
+        else:
+            self.http_method = self.http_method.upper()
         if not isinstance(self.retries, int) or not 0 <= self.retries <= 5:
             terminal.error.print("[yellow]Warning:[/yellow] Invalid retries in configuration; using default 2.")
             self.retries = 2

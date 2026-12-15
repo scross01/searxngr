@@ -249,5 +249,5 @@ class SearXNGClient:
                 )
             return data["results"]
 
-        except json.JSONDecodeError as e:
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
             raise SearXNGJSONError(f"Could not decode JSON response: {e}") from e

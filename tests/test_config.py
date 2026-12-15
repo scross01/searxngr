@@ -279,6 +279,32 @@ expand = not-a-bool
     assert captured.out == ""
 
 
+def test_non_utf8_config_file_reports_load_error(tmp_path):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_bytes(b"[searxngr]\nsearxng_url = http://x\n\xff\xfe\n")
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert config.load_error is not None
+    assert "config.ini" in config.load_error
+
+
+def test_invalid_http_method_falls_back_to_default(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = https://searxng.example.com\nhttp_method = FOO\n",
+        encoding="utf-8",
+    )
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+    captured = capsys.readouterr()
+
+    assert config.http_method == "GET"
+    assert "Warning" in captured.err
+
+
 def test_setup_probe_client_is_context_managed():
     with patch("searxngr.config.httpx.Client") as client_cls:
         enter_client = client_cls.return_value.__enter__.return_value

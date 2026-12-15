@@ -65,6 +65,17 @@ def test_invalid_response_is_an_error(payload):
             SearXNGClient("https://example.com").search("query")
 
 
+def test_non_utf8_response_body_is_a_json_error():
+    with patch("searxngr.client.httpx.Client") as http:
+        http.return_value.get.return_value = httpx.Response(
+            200,
+            content=b'{"results": []}\xff',
+            request=httpx.Request("GET", "https://example.com/search"),
+        )
+        with pytest.raises(SearXNGJSONError):
+            SearXNGClient("https://example.com").search("query")
+
+
 def test_partial_engine_failure_keeps_results_and_stdout_clean(capsys):
     with patch("searxngr.client.httpx.Client") as http:
         results = [{"title": "Working", "url": "https://example.com"}]
