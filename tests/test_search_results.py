@@ -142,6 +142,46 @@ class TestSearchResults:
         # Check that published date was formatted (could be different format)
         assert any("2023" in str(call) for call in call_args)
 
+    @pytest.mark.parametrize(
+        "published_date",
+        [
+            pytest.param("2026-12-14T09:30:00+00:00", id="iso-with-offset"),
+            pytest.param("Mon, 14 Dec 2026 09:30:00 GMT", id="rfc-2822"),
+            pytest.param("2026-12-14", id="bare-date"),
+        ],
+    )
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_print_results_news_published_date_formats(self, mock_terminal_size, mock_console, published_date):
+        """The date formats servers actually send all render a date line"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+        result = dict(self.sample_results[1], publishedDate=published_date)
+
+        print_results([result], count=1)
+
+        date_lines = [
+            call.args[0]
+            for call in mock_console.print.call_args_list
+            if call.args and isinstance(call.args[0], str) and "[cyan dim]" in call.args[0]
+        ]
+        assert date_lines, f"no date line rendered for {published_date!r}"
+        assert any("2026" in line for line in date_lines)
+
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_print_results_invalid_published_date_does_not_crash(self, mock_terminal_size, mock_console):
+        """An unparseable date is skipped silently outside debug mode"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+        result = dict(self.sample_results[1], publishedDate="not a date")
+
+        with patch("searxngr.formatter.terminal.debug", False):
+            print_results([result], count=1)
+
+        mock_console.print.assert_called()
+        printed = "\n".join(str(arg) for call in mock_console.print.call_args_list for arg in call.args)
+        assert "News Result" in printed
+        assert "[cyan dim]" not in printed
+
     @patch("searxngr.formatter.console")
     @patch("searxngr.formatter.os.get_terminal_size")
     def test_print_results_images_category(self, mock_terminal_size, mock_console):

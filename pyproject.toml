@@ -15,7 +15,7 @@ dependencies = [
     "httpx>=0.28.1",
     "prompt-toolkit>=3.0.53",
     "pyperclip>=1.11.0",
-    "python-dateutil>=2.9.0.post0",
+    "python-dateutil>=4.0.0",
     "rich>=15.0.0",
     "xdg-base-dirs>=6.0.2",
 ]
