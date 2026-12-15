@@ -1,4 +1,4 @@
-.PHONY: build install test test-integration test-live integration-up integration-down clean fmt lint check help
+.PHONY: build install test test-integration test-live integration-up integration-down clean fmt lint check coverage help
 
 # Default: run the offline test suite
 all: test
@@ -38,6 +38,9 @@ lint: ## Run ruff lint (flake8-equivalent rules; gates)
 	uv run ruff check searxngr tests
 
 check: test ## Alias for test
+
+coverage: ## Run the offline suite with a term-missing coverage report
+	uv run --locked pytest --cov=searxngr --cov-report=term-missing
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'

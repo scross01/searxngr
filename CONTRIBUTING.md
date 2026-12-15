@@ -51,6 +51,9 @@ make test               # equivalent to: uv run --locked pytest
   automatically unless `SEARXNG_URL` is set, so a plain pytest run never
   requires a server.
 
+For a per-module view, `make coverage` runs the same suite with a
+`term-missing` coverage report (`pytest-cov`); there is no threshold gate.
+
 Run a single file or a subset:
 
 ```shell
