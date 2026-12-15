@@ -1,95 +1,96 @@
-from unittest.mock import MagicMock, patch
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs
 
+import httpx
 import pytest
 
-from searxngr.client import SearXNGClient, SearXNGError
+from searxngr.client import SearXNGClient, SearXNGEngineError
 from searxngr.constants import SAFE_SEARCH_OPTIONS
+
+BASE_URL = "https://searxng.example.com"
 
 
 class TestSearXNGClient:
     """Test SearXNG client functionality"""
 
-    def setup_method(self):
-        """Set up test fixtures"""
-        self.base_url = "https://searxng.example.com"
-        self.client = SearXNGClient(url=self.base_url)
+    @pytest.fixture
+    def client_factory(self):
+        clients = []
+
+        def make(responses, **options):
+            requests = []
+            responses_iter = iter(responses)
+
+            def handler(request):
+                requests.append(request)
+                response = next(responses_iter)
+                if isinstance(response, Exception):
+                    raise response
+                if isinstance(response, int):
+                    return httpx.Response(response, request=request)
+                return httpx.Response(200, json=response, request=request)
+
+            client = SearXNGClient(BASE_URL, **options)
+            client.client.close()
+            client.client = httpx.Client(transport=httpx.MockTransport(handler))
+            clients.append(client)
+            return client, requests
+
+        yield make
+        for client in clients:
+            client.client.close()
 
     def test_client_initialization(self):
         """Test client initialization with default parameters"""
-        assert self.client.url == self.base_url
-        assert self.client.username is None
-        assert self.client.password is None
-        assert self.client.verify_ssl is True
-        assert self.client.timeout == 30
-        assert "User-Agent" in self.client.default_headers
+        client = SearXNGClient(url=BASE_URL)
+        try:
+            assert client.url == BASE_URL
+            assert client.username is None
+            assert client.password is None
+            assert client.verify_ssl is True
+            assert client.timeout == 30
+            assert "User-Agent" in client.default_headers
+        finally:
+            client.close()
 
     def test_client_initialization_with_auth(self):
         """Test client initialization with authentication"""
-        client = SearXNGClient(url=self.base_url, username="testuser", password="testpass")
+        client = SearXNGClient(url=BASE_URL, username="testuser", password="testpass")
+        try:
+            assert client.username == "testuser"
+            assert client.password == "testpass"
+        finally:
+            client.close()
 
-        assert client.username == "testuser"
-        assert client.password == "testpass"
-
-    @patch("searxngr.client.httpx.Client")
-    def test_get_request(self, mock_httpx_client):
+    def test_get_request(self, client_factory):
         """Test GET request functionality"""
-        # Mock the HTTP client and response
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_httpx_client.return_value.get.return_value = mock_response
+        client, requests = client_factory([200])
 
-        client = SearXNGClient(url=self.base_url)
         response = client.get("/test")
 
-        # Verify the request was made correctly
-        mock_httpx_client.return_value.get.assert_called_once_with(
-            f"{self.base_url}/test",
-            headers=client.default_headers,
-            follow_redirects=True,
-        )
-        assert response == mock_response
+        assert response.status_code == 200
+        assert requests[0].method == "GET"
+        assert requests[0].url.path == "/test"
 
-    @patch("searxngr.client.httpx.Client")
-    def test_post_request(self, mock_httpx_client):
+    def test_post_request(self, client_factory):
         """Test POST request functionality"""
-        # Mock the HTTP client and response
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_httpx_client.return_value.post.return_value = mock_response
+        client, requests = client_factory([200])
 
-        client = SearXNGClient(url=self.base_url)
-        data = {"key": "value"}
-        response = client.post("/test", data=data)
+        response = client.post("/test", data={"key": "value"})
 
-        # Verify the request was made correctly
-        mock_httpx_client.return_value.post.assert_called_once_with(
-            f"{self.base_url}/test",
-            data=data,
-            headers=client.default_headers,
-            follow_redirects=True,
-        )
-        assert response == mock_response
+        assert response.status_code == 200
+        assert requests[0].method == "POST"
+        assert requests[0].content == b"key=value"
 
-    @patch("searxngr.client.httpx.Client")
-    def test_search_get_method(self, mock_httpx_client):
+    def test_search_get_method(self, client_factory):
         """Test search functionality with GET method"""
-        # Mock the HTTP client and response
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "results": [
-                {
-                    "title": "Test Result",
-                    "url": "https://example.com/test",
-                    "content": "Test content",
-                    "engine": "testengine",
-                }
-            ]
+        result = {
+            "title": "Test Result",
+            "url": "https://example.com/test",
+            "content": "Test content",
+            "engine": "testengine",
         }
-        mock_httpx_client.return_value.get.return_value = mock_response
+        client, requests = client_factory([{"results": [result]}])
 
-        client = SearXNGClient(url=self.base_url)
         results = client.search(
             query="test query",
             categories=["general"],
@@ -98,36 +99,23 @@ class TestSearXNGClient:
             http_method="GET",
         )
 
-        # Verify the results
-        assert len(results) == 1
-        assert results[0]["title"] == "Test Result"
+        assert results == [result]
+        params = dict(requests[0].url.params)
+        assert params["q"] == "test query"
+        assert params["categories"] == "general"
+        assert params["safesearch"] == SAFE_SEARCH_OPTIONS["moderate"]
+        assert "engines" not in params
 
-        # Verify the URL was constructed correctly
-        call_args = mock_httpx_client.return_value.get.call_args
-        assert parse_qs(urlsplit(call_args[0][0]).query)["q"] == ["test query"]
-        assert "general" in call_args[0][0]
-        assert "testengine" not in call_args[0][0]  # engines not used when category is set
-        assert str(SAFE_SEARCH_OPTIONS["moderate"]) in call_args[0][0]
-
-    @patch("searxngr.client.httpx.Client")
-    def test_search_post_method(self, mock_httpx_client):
+    def test_search_post_method(self, client_factory):
         """Test search functionality with POST method"""
-        # Mock the HTTP client and response
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "results": [
-                {
-                    "title": "Test Result",
-                    "url": "https://example.com/test",
-                    "content": "Test content",
-                    "engine": "testengine",
-                }
-            ]
+        result = {
+            "title": "Test Result",
+            "url": "https://example.com/test",
+            "content": "Test content",
+            "engine": "testengine",
         }
-        mock_httpx_client.return_value.post.return_value = mock_response
+        client, requests = client_factory([{"results": [result]}])
 
-        client = SearXNGClient(url=self.base_url)
         results = client.search(
             query="test query",
             categories=["general"],
@@ -136,77 +124,42 @@ class TestSearXNGClient:
             http_method="POST",
         )
 
-        # Verify the results
-        assert len(results) == 1
-        assert results[0]["title"] == "Test Result"
+        assert results == [result]
+        body = parse_qs(requests[0].content.decode())
+        assert body["q"] == ["test query"]
+        assert body["categories"] == ["general"]
+        assert "engines" not in body
+        assert body["safesearch"] == [SAFE_SEARCH_OPTIONS["strict"]]
 
-        # Verify the body was constructed correctly
-        call_args = mock_httpx_client.return_value.post.call_args
-        body = call_args[1]["data"]
-        assert body["q"] == "test query"
-        assert body["categories"] == "general"
-        assert "engines" not in body  # engines not used when category is set
-        assert body["safesearch"] == SAFE_SEARCH_OPTIONS["strict"]
-
-    @patch("searxngr.client.httpx.Client")
-    def test_search_with_site_filter(self, mock_httpx_client):
+    def test_search_with_site_filter(self, client_factory):
         """Test search functionality with site filter"""
-        # Mock the HTTP client and response
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {"results": []}
-        mock_httpx_client.return_value.get.return_value = mock_response
+        client, requests = client_factory([{"results": []}])
 
-        client = SearXNGClient(url=self.base_url)
         client.search(query="test query", site="example.com", http_method="GET")
 
-        # Verify the site filter was applied
-        call_args = mock_httpx_client.return_value.get.call_args
-        assert parse_qs(urlsplit(call_args[0][0]).query)["q"] == ["site:example.com test query"]
+        assert dict(requests[0].url.params)["q"] == "site:example.com test query"
 
-    @patch("searxngr.client.httpx.Client")
-    def test_search_with_time_range(self, mock_httpx_client):
+    def test_search_with_time_range(self, client_factory):
         """Test search functionality with time range filter"""
-        # Mock the HTTP client and response
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {"results": []}
-        mock_httpx_client.return_value.get.return_value = mock_response
+        client, requests = client_factory([{"results": []}])
 
-        client = SearXNGClient(url=self.base_url)
         client.search(query="test query", time_range="week", http_method="GET")
 
-        # Verify the time range was applied
-        call_args = mock_httpx_client.return_value.get.call_args
-        assert "time_range=week" in call_args[0][0]
+        assert dict(requests[0].url.params)["time_range"] == "week"
 
-    @patch("searxngr.client.httpx.Client")
-    def test_empty_results_handling(self, mock_httpx_client):
+    def test_empty_results_handling(self, client_factory):
         """Test handling of empty search results"""
-        # Mock the HTTP client and response with empty results
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {"results": []}
-        mock_httpx_client.return_value.get.return_value = mock_response
+        client, _ = client_factory([{"results": []}])
 
-        client = SearXNGClient(url=self.base_url)
         results = client.search(query="test query")
 
-        # Verify empty results are handled correctly
         assert results == []
 
-    @patch("searxngr.client.httpx.Client")
-    def test_unresponsive_engines_handling(self, mock_httpx_client):
+    def test_unresponsive_engines_handling(self, client_factory):
         """Test handling of unresponsive engines"""
-        # Mock the HTTP client and response with unresponsive engines
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "results": [],
-            "unresponsive_engines": [["engine1", "timeout"], ["engine2", "error"]],
-        }
-        mock_httpx_client.return_value.get.return_value = mock_response
+        client, _ = client_factory(
+            [{"results": [], "unresponsive_engines": [["engine1", "timeout"], ["engine2", "error"]]}]
+        )
 
-        client = SearXNGClient(url=self.base_url)
-        with pytest.raises(SearXNGError, match="search engines failed"):
+        with pytest.raises(SearXNGEngineError, match="search engines failed"):
             client.search(query="test query")
