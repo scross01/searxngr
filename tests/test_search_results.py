@@ -1,6 +1,7 @@
 import os
 from unittest.mock import patch
 
+import pytest
 from rich.text import Text
 
 from searxngr.formatter import print_results
@@ -77,22 +78,34 @@ class TestSearchResults:
         assert any("example.com" in str(call) for call in call_args)
         assert any("testengine" in str(call) for call in call_args)
 
+    @pytest.mark.parametrize(
+        ("content", "max_words", "expected"),
+        [
+            # Exactly max_content_words: untouched.
+            pytest.param("alpha beta gamma", 3, "alpha beta gamma", id="exactly-n"),
+            # One over the limit: N words plus the " ..." marker.
+            pytest.param("alpha beta gamma delta", 3, "alpha beta gamma ...", id="n-plus-one"),
+            # 0 short-circuits before the length comparison: never truncated.
+            pytest.param("alpha beta gamma delta", 0, "alpha beta gamma delta", id="zero-disables"),
+        ],
+    )
     @patch("searxngr.formatter.console")
     @patch("searxngr.formatter.os.get_terminal_size")
-    def test_print_results_with_long_content(self, mock_terminal_size, mock_console):
-        """Test result printing with content that needs truncation"""
-        # Mock terminal size
+    def test_print_results_truncates_content_at_word_boundary(
+        self, mock_terminal_size, mock_console, content, max_words, expected
+    ):
+        """Content is truncated to exactly max_content_words, with an explicit marker"""
         mock_terminal_size.return_value = os.terminal_size((80, 24))
+        result = dict(self.sample_results[0], content=content)
 
-        print_results(self.sample_results[:1], count=1)
+        print_results([result], count=1, max_content_words=max_words)
 
-        # Verify that console.print was called
-        mock_console.print.assert_called()
-
-        # Check that content was truncated
-        call_args = mock_console.print.call_args_list
-        content_calls = [call for call in call_args if "This is a test result" in str(call)]
-        assert len(content_calls) > 0
+        content_lines = [
+            call.args[0]
+            for call in mock_console.print.call_args_list
+            if call.args and call.kwargs.get("markup") is False and call.kwargs.get("highlight") is False
+        ]
+        assert " ".join(line.strip() for line in content_lines).strip() == expected
 
     @patch("searxngr.formatter.console")
     @patch("searxngr.formatter.os.get_terminal_size")
@@ -165,6 +178,104 @@ class TestSearchResults:
         assert any("Video Result" in str(call) for call in call_args)
         assert any("Video Author" in str(call) for call in call_args)
         assert any("02:02" in str(call) for call in call_args)  # Formatted length
+
+    @pytest.mark.parametrize(
+        ("overrides", "expected"),
+        [
+            pytest.param(
+                {
+                    "category": "music",
+                    "author": "Music Author",
+                    "length": 125.0,
+                    "publishedDate": "2023-01-15T10:30:00Z",
+                },
+                ["02:05", "Music Author"],
+                id="music-with-fields",
+            ),
+            pytest.param({"category": "music"}, [], id="music-without-fields"),
+            pytest.param(
+                {
+                    "category": "map",
+                    "address": {
+                        "house_number": "12",
+                        "road": "Main Street",
+                        "locality": "Springfield",
+                        "postcode": "12345",
+                        "country": "USA",
+                    },
+                    "latitude": 48.8566,
+                    "longitude": 2.3522,
+                },
+                ["12 Main Street", "Springfield, 12345", "USA", "48.8566", "2.3522"],
+                id="map-with-address",
+            ),
+            pytest.param({"category": "map"}, [], id="map-without-address"),
+            pytest.param(
+                {
+                    "category": "science",
+                    "journal": "Journal Name",
+                    "publisher": "Publisher Name",
+                    "publishedDate": "2023-01-15T10:30:00Z",
+                },
+                ["Journal Name", "Publisher Name"],
+                id="science-with-fields",
+            ),
+            pytest.param({"category": "science"}, [], id="science-without-fields"),
+            pytest.param(
+                {
+                    "category": "files",
+                    "template": "torrent.html",
+                    "magnetlink": "magnet:?xt=urn:btih:abc123",
+                    "seed": 10,
+                    "leech": 5,
+                    "filesize": "1.5 GB",
+                },
+                ["magnet:?xt=urn:btih:abc123", "1.5 GB", "↑10 seeders", "↓5 leechers"],
+                id="files-torrent",
+            ),
+            pytest.param(
+                {
+                    "category": "files",
+                    "template": "files.html",
+                    "metadata": "Metadata text",
+                    "size": "2 MB",
+                },
+                ["2 MB", "Metadata text"],
+                id="files-html",
+            ),
+            pytest.param(
+                {"category": "files", "template": "torrent.html"},
+                [],
+                id="files-torrent-without-fields",
+            ),
+            pytest.param(
+                {"category": "files", "template": "unknown.html"},
+                [],
+                id="files-unknown-template",
+            ),
+            pytest.param(
+                {"category": "social media", "publishedDate": "2023-01-15T10:30:00Z"},
+                ["2023"],
+                id="social-media-with-date",
+            ),
+            pytest.param({"category": "social media"}, [], id="social-media-without-date"),
+            # "it" has no rendering branch today; it must render the base row without crashing.
+            pytest.param({"category": "it"}, [], id="it"),
+        ],
+    )
+    @patch("searxngr.formatter.console")
+    @patch("searxngr.formatter.os.get_terminal_size")
+    def test_print_results_category_branches(self, mock_terminal_size, mock_console, overrides, expected):
+        """Every category branch renders, with and without its optional fields"""
+        mock_terminal_size.return_value = os.terminal_size((80, 24))
+        result = dict(self.sample_results[0], **overrides)
+
+        print_results([result], count=1)
+
+        printed = "\n".join(str(arg) for call in mock_console.print.call_args_list for arg in call.args)
+        assert "Test Result 1" in printed
+        for fragment in expected:
+            assert fragment in printed
 
     @patch("searxngr.formatter.console")
     @patch("searxngr.formatter.os.get_terminal_size")
