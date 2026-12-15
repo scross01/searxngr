@@ -82,3 +82,10 @@ class TestOpenUrl:
         assert open_url("https://example.com", "") is False
         assert open_url("https://example.com", None) is False
         mock_run.assert_not_called()
+
+    @patch("searxngr.urls.subprocess.run")
+    @patch("searxngr.urls.terminal.error")
+    def test_open_url_rejects_malformed_handler(self, mock_error, mock_run):
+        assert open_url("https://example.com", 'open "') is False
+        mock_run.assert_not_called()
+        assert "Invalid URL handler" in mock_error.print.call_args[0][0]
