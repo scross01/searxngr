@@ -1,5 +1,6 @@
 import builtins
 import configparser
+import re
 import tempfile
 from unittest.mock import mock_open, patch
 
@@ -431,3 +432,5 @@ def test_template_keys_are_loaded(tmp_path, monkeypatch):
     aliases = {"timeout": "http_timeout"}
     for key in parser["searxngr"]:
         assert aliases.get(key, key) in vars(loaded)
+    for key in re.findall(r"^\s*#?\s*([a-z_]+)\s*=", written, re.MULTILINE):
+        assert aliases.get(key, key) in vars(loaded), key
