@@ -30,7 +30,7 @@ Repository = "https://github.com/scross01/searxngr"
 Issues = "https://github.com/scross01/searxngr/issues"
 
 [project.scripts]
-searxngr = "searxngr:main"
+searxngr = "searxngr.cli:main"
 
 [tool.hatch.version]
 path = "searxngr/__version__.py"
