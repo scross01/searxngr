@@ -4,12 +4,14 @@ Everything runs in-process: the SearXNG client, ``open_url``, ``subprocess.run``
 and the config wizard are patched, so no network, browser or editor is needed.
 """
 
+import subprocess
 import sys
 from unittest.mock import MagicMock
 
 import pytest
 
 from searxngr import cli
+from searxngr.client import SearXNGError
 from searxngr.config import SearxngrConfig
 from searxngr.console import terminal
 
@@ -254,3 +256,100 @@ def test_missing_query_is_a_usage_error(monkeypatch, capsys, argv):
     assert captured.out == ""
     assert captured.err.startswith("usage: searxngr")
     client.search.assert_not_called()
+
+
+@pytest.mark.parametrize("flag", ["--first", "--lucky"])
+def test_first_lucky_without_url_exits_nonzero(monkeypatch, flag):
+    code, _ = run_main(monkeypatch, [flag, "query"], search=[{"title": "no url"}])
+    assert code == 1
+
+
+def test_unsafe_overrides_invalid_safe_search(monkeypatch):
+    code, client = run_main(monkeypatch, ["--np", "--unsafe", "--safe-search", "bogus", "query"], search=[])
+
+    assert code == 0
+    assert client.search.call_args.kwargs["safe_search"] == "none"
+
+
+def test_missing_instance_url_exits_one(monkeypatch, tmp_path):
+    (tmp_path / "searxngr" / "config.ini").write_text("[searxngr]\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["searxngr", "query"])
+
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main()
+
+    assert excinfo.value.code == 1
+
+
+def test_invalid_safe_search_exits_one(monkeypatch, capsys):
+    code, _ = run_main(monkeypatch, ["--safe-search", "bogus", "query"])
+
+    assert code == 1
+    assert "Invalid safe search" in capsys.readouterr().err
+
+
+def test_invalid_time_range_exits_one(monkeypatch, capsys):
+    code, _ = run_main(monkeypatch, ["--time-range", "bogus", "query"])
+
+    assert code == 1
+    assert "Invalid time range" in capsys.readouterr().err
+
+
+def test_debug_prints_config(monkeypatch, capsys):
+    code, _ = run_main(monkeypatch, ["--np", "-d", "query"], search=[])
+
+    assert code == 0
+    assert "Config: Namespace" in capsys.readouterr().err
+
+
+def test_config_editor_not_found_exits_one(monkeypatch):
+    monkeypatch.setenv("EDITOR", "vim")
+    monkeypatch.setattr(cli.subprocess, "run", MagicMock(side_effect=FileNotFoundError()))
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 1
+
+
+def test_config_editor_failure_exits_one(monkeypatch):
+    monkeypatch.setenv("EDITOR", "vim")
+    monkeypatch.setattr(cli.subprocess, "run", MagicMock(side_effect=subprocess.CalledProcessError(1, "vim")))
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 1
+
+
+def test_config_editor_unknown_platform_exits_one(monkeypatch):
+    monkeypatch.delenv("EDITOR", raising=False)
+    monkeypatch.setattr(cli.platform, "system", lambda: "Plan9")
+    monkeypatch.setattr(cli.shutil, "which", MagicMock(return_value=None))
+
+    code, _ = run_main(monkeypatch, ["--config"])
+
+    assert code == 1
+
+
+@pytest.mark.parametrize("flag", ["--list-engines", "--list-categories"])
+def test_list_fetch_failure_exits_one(monkeypatch, capsys, flag):
+    client = MagicMock()
+    client.engines.side_effect = SearXNGError("boom")
+    client.categories.side_effect = SearXNGError("boom")
+    monkeypatch.setattr(cli, "SearXNGClient", MagicMock(return_value=client))
+    monkeypatch.setattr(sys, "argv", ["searxngr", "--searxng-url", "http://127.0.0.1:1", flag])
+
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main()
+
+    assert excinfo.value.code == 1
+    assert "boom" in capsys.readouterr().err
+
+
+def test_invalid_url_handler_warns_but_continues(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "validate_url_handler", MagicMock(return_value=False))
+
+    code, client = run_main(monkeypatch, ["--np", "--url-handler", "custom", "query"], search=[])
+
+    assert code == 0
+    assert "not found or not executable" in capsys.readouterr().err
+    client.search.assert_called_once()
