@@ -17,6 +17,7 @@ import time
 
 import pytest
 
+from searxngr.__version__ import __version__
 from searxngr.validation import validate_result_url
 
 SEARXNG_URL = os.environ.get("SEARXNG_URL", "").rstrip("/")
@@ -219,7 +220,7 @@ def test_retry_flag_validation(client):
 def test_version_reports_release(client):
     result = run_searxngr("--version")
     assert result.returncode == 0
-    assert result.stdout.strip() == "0.10.0"
+    assert result.stdout.strip() == __version__
 
 
 def test_fallback_engines_flag_is_gone(client):
