@@ -434,3 +434,39 @@ def test_template_keys_are_loaded(tmp_path, monkeypatch):
         assert aliases.get(key, key) in vars(loaded)
     for key in re.findall(r"^\s*#?\s*([a-z_]+)\s*=", written, re.MULTILINE):
         assert aliases.get(key, key) in vars(loaded), key
+
+
+def test_unreadable_config_file_reports_load_error(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    config_file.write_text("[searxngr]\nsearxng_url = http://x\n", encoding="utf-8")
+
+    real_open = open
+
+    def failing_open(path, *args, **kwargs):
+        if str(path) == str(config_file):
+            raise PermissionError(13, "Permission denied", str(config_file))
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr("searxngr.config.open", failing_open, raising=False)
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert config.load_error is not None
+    assert "Permission denied" in config.load_error
+
+
+def test_wizard_eof_exits_cleanly(tmp_path, monkeypatch, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+
+    def raise_eof(prompt=""):
+        raise EOFError
+
+    monkeypatch.setattr(builtins, "input", raise_eof)
+    with pytest.raises(SystemExit) as excinfo:
+        SearxngrConfig(config_path=str(config_dir), skip_config_creation=False)
+
+    assert excinfo.value.code == 1
+    assert "No input available" in capsys.readouterr().err
+    assert not (config_dir / "config.ini").exists()

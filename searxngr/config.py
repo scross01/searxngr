@@ -30,6 +30,17 @@ from .validation import is_valid_safe_search
 console = terminal.result
 
 
+def _prompt(message: str) -> str:
+    """Read a line from stdin, failing cleanly when no input is available."""
+    try:
+        return input(message)
+    except EOFError:
+        terminal.error.print(
+            "[red]Error:[/red] No input available. Run `searxngr --config` from an interactive terminal."
+        )
+        sys.exit(1)
+
+
 class SearxngrConfig:
     def __init__(
         self,
@@ -61,13 +72,13 @@ class SearxngrConfig:
         if not os.path.isdir(self.config_path):
             os.makedirs(self.config_path)
 
-        searxng_url = input(f"Enter your SearXNG instance URL [{SAMPLE_SEARXNG_URL}]: ")
+        searxng_url = _prompt(f"Enter your SearXNG instance URL [{SAMPLE_SEARXNG_URL}]: ")
         if not searxng_url:
             searxng_url = SAMPLE_SEARXNG_URL
 
         no_verify_ssl = False
         if searxng_url.startswith("https://"):
-            no_verify_ssl = input("Disable SSL verification (y/N)? ").strip().lower() == "y"
+            no_verify_ssl = _prompt("Disable SSL verification (y/N)? ").strip().lower() == "y"
 
         valid, message = self.validate_searxng_url(searxng_url, not no_verify_ssl)
         if not valid:
@@ -86,7 +97,7 @@ class SearxngrConfig:
         else:
             console.print(f"Default URL handler '{default_handler}' not found.")
             while True:
-                url_handler = input("Enter command to open URLs in browser: ").strip()
+                url_handler = _prompt("Enter command to open URLs in browser: ").strip()
                 if not url_handler:
                     console.print("[red]Error:[/red] Command cannot be empty.")
                     continue
@@ -212,7 +223,8 @@ class SearxngrConfig:
 
         if os.path.exists(self.config_file):
             try:
-                parser.read(self.config_file, encoding="utf-8")
+                with open(self.config_file, encoding="utf-8") as stream:
+                    parser.read_file(stream)
             except (configparser.Error, UnicodeDecodeError, OSError) as exc:
                 self.load_error = f"Could not read configuration file {self.config_file}: {exc}"
                 parser = configparser.ConfigParser(interpolation=None)
