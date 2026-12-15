@@ -191,7 +191,8 @@ class TestSearchResults:
 
         result = {
             "title": "Hostile URL",
-            "url": "\x1b]52;c;bad\x1b\\",
+            # http(s) so the scheme check passes: only the control-character check can suppress the link
+            "url": "https://example.com/\x1b]0;x\x1b\\",
             "content": "",
             "engine": "testengine",
             "category": "general",
@@ -203,6 +204,7 @@ class TestSearchResults:
         ]
         assert texts
         assert all("link" not in str(t.style) for t in texts)
+        assert all("\x1b" not in t.plain for t in texts)
 
     @patch("searxngr.formatter.console")
     @patch("searxngr.formatter.os.get_terminal_size")
