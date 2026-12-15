@@ -470,7 +470,7 @@ class TestInteractive:
         searxng.engines.side_effect = RuntimeError("boom")
 
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
-            mock_prompt.side_effect = ["e +foo -bar", "q"]
+            mock_prompt.side_effect = ["e +baz -foo", "q"]
 
             with patch("searxngr.interactive.terminal.error") as mock_error:
                 with pytest.raises(SystemExit):
@@ -486,7 +486,7 @@ class TestInteractive:
         warnings = [call for call in mock_error.print.call_args_list if "Engine validation skipped" in str(call)]
         assert len(warnings) == 1
         assert searxng.engines.call_count == 1
-        assert mock_args.engines == ["foo"]
+        assert mock_args.engines == ["baz"]
 
     # ------------------------------------------------------------------
     # Clipboard (c N / C N) — plan 008
