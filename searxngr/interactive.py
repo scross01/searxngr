@@ -67,7 +67,7 @@ def interactive_loop(
                 textwrap.dedent(
                     """
                 - Enter a search query to perform a new search.
-                - Type 'n', 'p', and 'f' to navigate to the next, previos and first page of results.
+                - Type 'n', 'p', and 'f' to navigate to the next, previous and first page of results.
                 - Type the index (1, 2, 3, etc) open the search index page in a browser.
                 - Type 'o' plus the index ('o 1', 'o 2') to open the result using the secondary URL handler.
                 - Type 'c' plus the index ('c 1', 'c 2') to copy the result URL to clipboard.

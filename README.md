@@ -428,6 +428,27 @@ searxngr "positional query" -q "explicit query"
 When you run `searxngr` without the `--noprompt` flag, you enter an interactive
 console where you can dynamically change search engines during your session.
 
+In the interactive prompt:
+
+| Command               | Action                                                            |
+| --------------------- | ----------------------------------------------------------------- |
+| `<query>`             | start a new search                                                |
+| `n` / `p` / `f`       | next / previous / first result page                               |
+| `1`, `2`, ...         | open that result in the primary URL handler                       |
+| `o N`                 | open result N with the secondary handler                          |
+| `c N` / `C N`         | copy result N's URL / content to the clipboard                    |
+| `t <range>`           | set the time range (`day`, `week`, `month`, `year`, or `d/w/m/y`) |
+| `F <filter>`          | set safe search (`none`, `moderate`, `strict`)                    |
+| `site:<domain>`       | filter results to a site                                          |
+| `e ...`               | manage engines (`e google`, `e +bing`, `e -yahoo`)                |
+| `x`                   | toggle expanded result URLs                                       |
+| `s`                   | show the current settings                                         |
+| `m <words>`           | set the content truncation limit (`m 0` disables)                 |
+| `d`                   | toggle debug output                                               |
+| `j N`                 | show result N as JSON                                             |
+| `?`                   | show the in-prompt help                                           |
+| `q` / `quit` / `exit` | leave the prompt                                                  |
+
 ### Engine Management Commands
 
 Use the `e` command followed by engine names to modify your search engine
