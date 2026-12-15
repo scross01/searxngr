@@ -566,3 +566,20 @@ def test_empty_url_handler_falls_back_to_platform_default(tmp_path, monkeypatch)
     config_file.write_text("[searxngr]\nurl_handler =\n", encoding="utf-8")
     config = SearxngrConfig(config_file=str(config_file), skip_config_creation=True)
     assert config.url_handler == "open"
+
+
+def test_wizard_writes_to_relative_config_path_once(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    config = SearxngrConfig(config_path=".config/searxngr", skip_config_creation=True)
+
+    answers = iter(["https://example.com", ""])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+    monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
+    monkeypatch.setattr("searxngr.validation.validate_url_handler", lambda handler: True)
+
+    with pytest.raises(SystemExit) as exc_info:
+        config.create_config_file()
+
+    assert exc_info.value.code == 0
+    assert (tmp_path / ".config" / "searxngr" / "config.ini").exists()
+    assert not (tmp_path / ".config" / "searxngr" / ".config").exists()

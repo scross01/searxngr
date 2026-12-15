@@ -70,11 +70,12 @@ class SearxngrConfig:
         self.load_config()
 
     def create_config_file(self):
-        file = os.path.join(self.config_path, self.config_file)
+        file = self.config_file
         console.print(f"[dim]creating initial configuration file {file}[/dim]")
 
-        if not os.path.isdir(self.config_path):
-            os.makedirs(self.config_path)
+        config_dir = os.path.dirname(file)
+        if config_dir and not os.path.isdir(config_dir):
+            os.makedirs(config_dir)
 
         searxng_url = _prompt(f"Enter your SearXNG instance URL [{SAMPLE_SEARXNG_URL}]: ")
         if not searxng_url:
