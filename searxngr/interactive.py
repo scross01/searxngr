@@ -11,9 +11,9 @@ from .client import SearXNGClient
 from .console import terminal
 from .constants import (
     SAFE_SEARCH_OPTIONS,
-    TIME_RANGE_OPTIONS,
     console,
-    normalize_time_range,
+    is_valid_safe_search,
+    resolve_time_range,
 )
 from .formatter import print_results
 from .session import SearchSession
@@ -177,18 +177,16 @@ def interactive_loop(
             continue
         elif new_query.strip() == "t" or new_query.strip().startswith("t "):
             time_range = new_query[2:].strip()
-            normalized_time_range = normalize_time_range(time_range)
-            if normalized_time_range is None:
-                terminal.error.print(
-                    f"[red]Error:[/red] Invalid time range '{escape(time_range)}'. Use one of: {', '.join(TIME_RANGE_OPTIONS)}"
-                )
+            normalized_time_range, time_range_error = resolve_time_range(time_range)
+            if time_range_error is not None:
+                terminal.error.print(f"[red]Error:[/red] {escape(time_range_error)}")
                 continue
             args.time_range = normalized_time_range
             session.reset()
             break
         elif new_query.strip() == "F" or new_query.strip().startswith("F "):
             safe_search_filter = new_query[2:].strip()
-            if safe_search_filter not in SAFE_SEARCH_OPTIONS:
+            if not is_valid_safe_search(safe_search_filter):
                 terminal.error.print(
                     f"[red]Error:[/red] Invalid safe search filter '{escape(safe_search_filter)}'. "
                     f"Use one of: {', '.join(SAFE_SEARCH_OPTIONS.keys())}"

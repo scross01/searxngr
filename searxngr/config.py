@@ -20,12 +20,12 @@ from .constants import (
     MAX_CONTENT_WORDS,
     RESULT_COUNT,
     SAFE_SEARCH,
-    SAFE_SEARCH_OPTIONS,
     SAMPLE_SEARXNG_URL,
     SEARXNG_CATEGORIES,
     SECONDARY_URL_HANDLER,
     URL_HANDLER,
     console,
+    is_valid_safe_search,
 )
 
 
@@ -277,7 +277,7 @@ class SearxngrConfig:
         if not isinstance(self.retries, int) or not 0 <= self.retries <= 5:
             terminal.error.print("[yellow]Warning:[/yellow] Invalid retries in configuration; using default 2.")
             self.retries = 2
-        if self.safe_search not in SAFE_SEARCH_OPTIONS:
+        if not is_valid_safe_search(self.safe_search):
             terminal.error.print(
                 f"[yellow]Warning:[/yellow] Invalid safe_search in configuration; using default {SAFE_SEARCH}."
             )

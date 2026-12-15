@@ -6,7 +6,9 @@ from searxngr.constants import (
     SAFE_SEARCH_OPTIONS,
     SEARXNG_CATEGORIES,
     TIME_RANGE_OPTIONS,
+    is_valid_safe_search,
     parse_engine_command,
+    resolve_time_range,
     validate_engines,
     validate_result_url,
     validate_url_handler,
@@ -189,6 +191,40 @@ class TestConstants:
         assert "week" in TIME_RANGE_OPTIONS
         assert "month" in TIME_RANGE_OPTIONS
         assert "year" in TIME_RANGE_OPTIONS
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [("day", "day"), ("week", "week"), ("month", "month"), ("year", "year")],
+    )
+    def test_resolve_time_range_accepts_long(self, value, expected):
+        """Long time range names resolve unchanged"""
+        assert resolve_time_range(value) == (expected, None)
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [("d", "day"), ("w", "week"), ("m", "month"), ("y", "year")],
+    )
+    def test_resolve_time_range_accepts_short(self, value, expected):
+        """Short time range aliases resolve to their long form"""
+        assert resolve_time_range(value) == (expected, None)
+
+    def test_resolve_time_range_rejects_invalid(self):
+        """Invalid time ranges return an error instead of a normalized value"""
+        normalized, error = resolve_time_range("decade")
+        assert normalized is None
+        assert error is not None
+        assert "Invalid time range 'decade'" in error
+        assert "day, week, month, year" in error
+
+    @pytest.mark.parametrize("value", ["none", "moderate", "strict"])
+    def test_is_valid_safe_search_accepts_known(self, value):
+        """Known safe-search levels are valid"""
+        assert is_valid_safe_search(value) is True
+
+    @pytest.mark.parametrize("value", ["off", "", "STRICT", "0"])
+    def test_is_valid_safe_search_rejects_unknown(self, value):
+        """Unknown safe-search levels are invalid"""
+        assert is_valid_safe_search(value) is False
 
     def test_searxng_categories(self):
         """Test SEARXNG_CATEGORIES values"""

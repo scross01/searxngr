@@ -21,15 +21,15 @@ from .client import (
 from .config import SearxngrConfig
 from .console import terminal
 from .constants import (
-    SAFE_SEARCH_OPTIONS,
     SEARXNG_CATEGORIES,
     TIME_RANGE_OPTIONS,
     URL_HANDLER,
     bounded_retry_int,
     console,
+    is_valid_safe_search,
     non_negative_int,
-    normalize_time_range,
     positive_finite_float,
+    resolve_time_range,
 )
 from .formatter import print_results
 from .interactive import interactive_loop
@@ -424,18 +424,16 @@ def main() -> None:
             "URL must start with http:// or https:// followed by a hostname."
         )
         sys.exit(1)
-    if args.safe_search and args.safe_search not in SAFE_SEARCH_OPTIONS:
+    if args.safe_search and not is_valid_safe_search(args.safe_search):
         error_console.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
         sys.exit(1)
     if args.news and args.videos:
         error_console.print("[red]Error:[/red] You can only use one of --news or --videos at a time.")
         sys.exit(1)
     if args.time_range:
-        normalized_time_range = normalize_time_range(args.time_range)
-        if normalized_time_range is None:
-            error_console.print(
-                "[red]Error:[/red] Invalid time range format. Use 'd', 'day', 'w', 'week', 'm', 'month', or 'y', 'year'"
-            )
+        normalized_time_range, time_range_error = resolve_time_range(args.time_range)
+        if time_range_error is not None:
+            error_console.print(f"[red]Error:[/red] {escape(time_range_error)}")
             sys.exit(1)
         args.time_range = normalized_time_range
     if isinstance(args.categories, list):

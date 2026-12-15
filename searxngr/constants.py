@@ -70,6 +70,14 @@ def normalize_time_range(value: str) -> str | None:
     return TIME_RANGE_SHORT_TO_LONG.get(value)
 
 
+def resolve_time_range(value: str) -> tuple[str | None, str | None]:
+    """Return (normalized, error). Exactly one is None."""
+    normalized = normalize_time_range(value)
+    if normalized is None:
+        return None, (f"Invalid time range '{value}'. Use one of: {', '.join(TIME_RANGE_OPTIONS)} (or d, w, m, y)")
+    return normalized, None
+
+
 def is_valid_safe_search(value: str) -> bool:
     return value in SAFE_SEARCH_OPTIONS
 
