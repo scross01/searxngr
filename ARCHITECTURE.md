@@ -79,6 +79,10 @@ Handles all configuration aspects:
 - Configuration validation and INI domain fallbacks; INI values are read
   literally with interpolation disabled so percent signs in URLs and passwords
   round-trip unchanged
+- Credential precedence: `SEARXNG_USERNAME`/`SEARXNG_PASSWORD` environment
+  variables override the matching `config.ini` keys; a config file that holds
+  credentials and is readable by group/others triggers a `chmod 600` warning on
+  stderr
 - Passive loading reports missing/malformed configuration as load errors instead
   of launching setup; `--config` remains the explicit create/edit path
 
@@ -312,6 +316,10 @@ searxng_password =
 1. **Command-line arguments** (highest priority)
 1. **Configuration file**
 1. **Default values** (lowest priority)
+
+Credential values follow their own precedence: `SEARXNG_USERNAME` /
+`SEARXNG_PASSWORD` environment variables first, then the matching `config.ini`
+keys. Other settings are not read from the environment.
 
 ### XDG Directory Compliance
 

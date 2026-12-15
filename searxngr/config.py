@@ -4,6 +4,7 @@ import os
 import platform
 import shlex
 import shutil
+import stat
 import sys
 import textwrap
 
@@ -218,6 +219,23 @@ class SearxngrConfig:
             return False
         return True
 
+    def _warn_on_insecure_config_permissions(self, parser: configparser.ConfigParser) -> None:
+        """Warn when a config file holding credentials is group/other-accessible."""
+        if "searxngr" not in parser:
+            return
+        section = parser["searxngr"]
+        if not (section.get("searxng_username") or section.get("searxng_password")):
+            return
+        try:
+            mode = os.stat(self.config_file).st_mode
+        except OSError:
+            return
+        if mode & (stat.S_IWGRP | stat.S_IRGRP | stat.S_IWOTH | stat.S_IROTH):
+            terminal.error.print(
+                "[yellow]Warning:[/yellow] Config file is readable by group/others: "
+                f"{self.config_file}. Consider: chmod 600 {self.config_file}"
+            )
+
     def load_config(self) -> None:
         parser = configparser.ConfigParser(interpolation=None)
 
@@ -234,8 +252,13 @@ class SearxngrConfig:
                 )
 
         self.searxng_url = self.get_config_str(parser, "searxng_url", None)
-        self.searxng_username = self.get_config_str(parser, "searxng_username", None)
-        self.searxng_password = self.get_config_str(parser, "searxng_password", None)
+        self.searxng_username = os.environ.get("SEARXNG_USERNAME") or self.get_config_str(
+            parser, "searxng_username", None
+        )
+        self.searxng_password = os.environ.get("SEARXNG_PASSWORD") or self.get_config_str(
+            parser, "searxng_password", None
+        )
+        self._warn_on_insecure_config_permissions(parser)
         self.result_count = self.get_config_int(parser, "result_count", RESULT_COUNT)
         self.safe_search = self.get_config_str(parser, "safe_search", SAFE_SEARCH)
         self.categories = self.get_config_list(parser, "categories", None)

@@ -1,5 +1,6 @@
 import builtins
 import configparser
+import os
 import re
 import tempfile
 from unittest.mock import mock_open, patch
@@ -470,3 +471,90 @@ def test_wizard_eof_exits_cleanly(tmp_path, monkeypatch, capsys):
     assert excinfo.value.code == 1
     assert "No input available" in capsys.readouterr().err
     assert not (config_dir / "config.ini").exists()
+
+
+def test_env_vars_override_config(tmp_path, monkeypatch):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = http://x\nsearxng_username = file-user\nsearxng_password = file-pass\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SEARXNG_USERNAME", "env-user")
+    monkeypatch.setenv("SEARXNG_PASSWORD", "env-pass")
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert config.searxng_username == "env-user"
+    assert config.searxng_password == "env-pass"
+
+
+def test_env_vars_absent_uses_config(tmp_path, monkeypatch):
+    monkeypatch.delenv("SEARXNG_USERNAME", raising=False)
+    monkeypatch.delenv("SEARXNG_PASSWORD", raising=False)
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = http://x\nsearxng_username = file-user\nsearxng_password = file-pass\n",
+        encoding="utf-8",
+    )
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert config.searxng_username == "file-user"
+    assert config.searxng_password == "file-pass"
+
+
+def test_partial_env_var_falls_back_per_field(tmp_path, monkeypatch):
+    monkeypatch.setenv("SEARXNG_USERNAME", "env-user")
+    monkeypatch.delenv("SEARXNG_PASSWORD", raising=False)
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    (config_dir / "config.ini").write_text(
+        "[searxngr]\nsearxng_url = http://x\nsearxng_username = file-user\nsearxng_password = file-pass\n",
+        encoding="utf-8",
+    )
+
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert config.searxng_username == "env-user"
+    assert config.searxng_password == "file-pass"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+def test_insecure_config_permissions_warn_when_credentials_present(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    config_file.write_text("[searxngr]\nsearxng_url = http://x\nsearxng_password = secret\n", encoding="utf-8")
+    config_file.chmod(0o644)
+
+    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert "chmod 600" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+def test_secure_config_permissions_are_silent(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    config_file.write_text("[searxngr]\nsearxng_url = http://x\nsearxng_password = secret\n", encoding="utf-8")
+    config_file.chmod(0o600)
+
+    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert "chmod 600" not in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+def test_insecure_config_permissions_without_credentials_are_silent(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    config_file.write_text("[searxngr]\nsearxng_url = http://x\n", encoding="utf-8")
+    config_file.chmod(0o644)
+
+    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    assert "chmod 600" not in capsys.readouterr().err

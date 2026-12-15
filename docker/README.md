@@ -43,6 +43,18 @@ any reachable instance with JSON enabled:
 SEARXNG_URL=http://127.0.0.1:8080 make test-live
 ```
 
+## Credentials
+
+Basic-auth credentials come from `SEARXNG_USERNAME` / `SEARXNG_PASSWORD` in the
+environment, which take precedence over `docker/config/searxngr/config.ini`.
+Pass them through compose when running the service:
+
+```shell
+SEARXNG_USERNAME=user SEARXNG_PASSWORD=secret \
+  docker compose -f docker/docker-compose.yml run --rm \
+  -e SEARXNG_USERNAME -e SEARXNG_PASSWORD searxngr
+```
+
 ## Tear down
 
 ```shell

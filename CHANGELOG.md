@@ -2,6 +2,10 @@
 
 ## 0.10.0
 
+- Basic-auth credentials can be supplied with the `SEARXNG_USERNAME` and
+  `SEARXNG_PASSWORD` environment variables, which take precedence over
+  `config.ini`; a credential-holding config file that is readable by
+  group/others now triggers a `chmod 600` warning.
 - searxngr now requires Python 3.11.5 or newer; Python 3.10 reached end of life
   in October 2026. uv-managed installs are unaffected.
 - Updated locked runtime and development dependencies.
