@@ -45,7 +45,14 @@ def client_factory():
 
         client = SearXNGClient("https://searxng.example.com", **options)
         client.client.close()
-        client.client = httpx.Client(transport=httpx.MockTransport(handler))
+        auth = (
+            httpx.BasicAuth(options["username"], options["password"])
+            if options.get("username") and options.get("password")
+            else None
+        )
+        client.client = httpx.Client(transport=httpx.MockTransport(handler), auth=auth)
+        if options.get("no_user_agent"):
+            del client.client.headers["User-Agent"]
         clients.append(client)
         return client, requests
 
@@ -352,3 +359,23 @@ def test_preferences_http_failure_raises(client_factory):
     client, _ = client_factory([httpx.Response(500)], retries=0)
     with pytest.raises(SearXNGHTTPError):
         client.engines()
+
+
+def test_engines_only_search_sends_engines_param(client_factory):
+    client, requests = client_factory([{"results": []}])
+    client.search("query", engines=["google", "brave"])
+    query = dict(requests[0].url.params)
+    assert query["engines"] == "google,brave"
+    assert "categories" not in query
+
+
+def test_no_user_agent_removes_header(client_factory):
+    client, requests = client_factory([{"results": []}], no_user_agent=True)
+    client.search("query")
+    assert "User-Agent" not in requests[0].headers
+
+
+def test_basic_auth_header_is_sent(client_factory):
+    client, requests = client_factory([{"results": []}], username="user", password="pass")
+    client.search("query")
+    assert requests[0].headers["Authorization"].startswith("Basic ")
