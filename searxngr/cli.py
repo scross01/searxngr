@@ -34,6 +34,7 @@ from .constants import (
 from .formatter import print_results
 from .interactive import interactive_loop
 from .session import SearchSession
+from .urls import open_url
 
 
 def parse_pre_args() -> argparse.Namespace:
@@ -45,28 +46,6 @@ def parse_pre_args() -> argparse.Namespace:
     pre_parser.add_argument("--list-engines", action="store_true", dest="list_engines")
     pre_parser.add_argument("--help", "-h", action="store_true", dest="help")
     return pre_parser.parse_known_args()[0]
-
-
-def open_url(url: str, url_handler: str) -> bool:
-    from .constants import validate_result_url
-
-    if not validate_result_url(url):
-        error_console.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {escape(url)}")
-        return False
-    try:
-        command = shlex.split(url_handler)
-        command.append(url)
-        subprocess.run(command, check=True)
-        return True
-    except FileNotFoundError:
-        error_console.print(
-            f"[yellow]Warning:[/yellow] URL handler '{escape(url_handler)}' not found, "
-            "update configuration or set --url-handler"
-        )
-        return False
-    except subprocess.CalledProcessError as e:
-        error_console.print(f"[red]Error opening URL:[/red] {escape(str(e))}")
-        return False
 
 
 def handle_results(

@@ -209,15 +209,15 @@ class TestInteractive:
 
             assert session.query == "invalid_command_xyz"
 
-    def test_open_index_routes_through_cli_open_url(self):
+    def test_open_index_routes_through_open_url(self):
         """The primary-handler open (index command) must go through
-        cli.open_url — the plan-007 dedup contract"""
+        open_url — the plan-007 dedup contract"""
         mock_args = MockArgs()
 
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["1", "q"]
 
-            with patch("searxngr.cli.open_url") as mock_open:
+            with patch("searxngr.interactive.open_url") as mock_open:
                 with pytest.raises(SystemExit):
                     run_session_loop(
                         mock_args,
@@ -229,16 +229,16 @@ class TestInteractive:
                     )
             mock_open.assert_called_once_with("https://example.com", "open")
 
-    def test_open_secondary_routes_through_cli_open_url(self):
+    def test_open_secondary_routes_through_open_url(self):
         """The secondary handler (o command) resolves the handler locally and
-        routes through cli.open_url"""
+        routes through open_url"""
         mock_args = MockArgs()
         mock_args.secondary_url_handler = "firefox"
 
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["o 1", "q"]
 
-            with patch("searxngr.cli.open_url") as mock_open:
+            with patch("searxngr.interactive.open_url") as mock_open:
                 with pytest.raises(SystemExit):
                     run_session_loop(
                         mock_args,
@@ -259,7 +259,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["o 1", "q"]
 
-            with patch("searxngr.cli.open_url") as mock_open:
+            with patch("searxngr.interactive.open_url") as mock_open:
                 with pytest.raises(SystemExit):
                     run_session_loop(
                         mock_args,
@@ -280,7 +280,7 @@ class TestInteractive:
         with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
             mock_prompt.side_effect = ["1", "q"]
 
-            with patch("searxngr.cli.open_url", return_value=False) as mock_open:
+            with patch("searxngr.interactive.open_url", return_value=False) as mock_open:
                 with pytest.raises(SystemExit):
                     run_session_loop(
                         mock_args,

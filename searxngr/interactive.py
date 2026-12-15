@@ -17,6 +17,7 @@ from .constants import (
 )
 from .formatter import print_results
 from .session import SearchSession
+from .urls import open_url
 
 
 def interactive_loop(
@@ -68,8 +69,6 @@ def interactive_loop(
             index = int(new_query.strip()) - 1
             url = results[index].get("url")
             if url:
-                from .cli import open_url
-
                 open_url(url, args.url_handler)
             else:
                 terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
@@ -83,8 +82,6 @@ def interactive_loop(
                 index = int(index) - 1
                 url = results[index].get("url")
                 if url:
-                    from .cli import open_url
-
                     handler = args.secondary_url_handler if args.secondary_url_handler else args.url_handler
                     open_url(url, handler)
                 else:
