@@ -600,6 +600,79 @@ class TestInteractive:
                     )
         mock_copy.assert_not_called()
 
+    def test_copy_content_dict_is_coerced_to_string(self):
+        """C on a result whose content is a dict does not crash and copies text"""
+        mock_args = MockArgs()
+        results = [{**RESULTS_WITH_URL[0], "content": {"text": "mapping content"}}]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["C 1", "q"]
+
+            with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
+                with pytest.raises(SystemExit):
+                    run_session_loop(
+                        mock_args,
+                        results,
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=MagicMock(),
+                    )
+
+        assert mock_prompt.call_count == 2
+        mock_copy.assert_called_once()
+        copied = mock_copy.call_args[0][0]
+        assert isinstance(copied, str) and copied
+        assert "mapping content" in copied
+
+    def test_copy_content_list_is_coerced_to_string(self):
+        """C on a result whose content is a list does not crash and copies text"""
+        mock_args = MockArgs()
+        results = [{**RESULTS_WITH_URL[0], "content": ["alpha", "beta"]}]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["C 1", "q"]
+
+            with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
+                with pytest.raises(SystemExit):
+                    run_session_loop(
+                        mock_args,
+                        results,
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=MagicMock(),
+                    )
+
+        assert mock_prompt.call_count == 2
+        mock_copy.assert_called_once()
+        copied = mock_copy.call_args[0][0]
+        assert isinstance(copied, str) and copied
+        assert "alpha" in copied and "beta" in copied
+
+    def test_copy_content_clipboard_failure_is_recoverable(self):
+        """C N survives a clipboard backend failure and reaches the next prompt"""
+        import pyperclip
+
+        mock_args = MockArgs()
+        with (
+            patch("searxngr.interactive.Prompt.ask", side_effect=["C 1", "q"]) as mock_prompt,
+            patch("searxngr.interactive.pyperclip.copy", side_effect=pyperclip.PyperclipException("no backend")),
+            patch("searxngr.interactive.terminal.error") as mock_error,
+            pytest.raises(SystemExit),
+        ):
+            run_session_loop(
+                mock_args,
+                RESULTS_WITH_URL,
+                query="test",
+                start_at=0,
+                pageno=1,
+                searxng=MagicMock(),
+            )
+
+        assert mock_prompt.call_count == 2
+        mock_error.print.assert_any_call("[red]Error:[/red] Clipboard unavailable: no backend")
+
     def test_copy_commands_missing_index_reports_usage(self):
         """c / C without an index report usage and never touch the clipboard"""
         mock_args = MockArgs()

@@ -125,7 +125,9 @@ def interactive_loop(
                 elif category == "files" and template == "torrent.html":
                     content = result.get("magnetlink")
                 else:
-                    content_raw = result.get("content", "")
+                    content_raw = result.get("content") or ""
+                    if not isinstance(content_raw, str):
+                        content_raw = str(content_raw)
                     content = html2text(content_raw).strip() if content_raw else ""
 
                 if content:
