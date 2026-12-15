@@ -20,6 +20,23 @@ from .session import SearchSession
 from .urls import open_url
 
 
+def _render_results(session: SearchSession, args, start_at: int) -> None:
+    print_results(
+        session.results,
+        count=session.display_count,
+        start_at=start_at,
+        expand=args.expand,
+        max_content_words=args.max_content_words,
+    )
+
+
+def _parse_result_index(token: str, results: list) -> int | None:
+    """Return the zero-based index for a 1-based user token, or None."""
+    if token.isdigit() and 1 <= int(token) <= len(results):
+        return int(token) - 1
+    return None
+
+
 def interactive_loop(
     args,
     session: SearchSession,
@@ -65,8 +82,7 @@ def interactive_loop(
                 )
             )
             continue
-        elif new_query.strip().isdigit() and int(new_query.strip()) in range(1, (len(results)) + 1):
-            index = int(new_query.strip()) - 1
+        elif (index := _parse_result_index(new_query.strip(), results)) is not None:
             url = results[index].get("url")
             if url:
                 open_url(url, args.url_handler)
@@ -74,12 +90,12 @@ def interactive_loop(
                 terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             continue
         elif new_query.strip() == "o" or new_query.strip().startswith("o "):
-            index = new_query[2:].strip()
-            if not index:
+            token = new_query[2:].strip()
+            if not token:
                 terminal.error.print("[red]Error:[/red] No index specified. Usage: o <number>")
                 continue
-            if index.isdigit() and int(index) in range(1, len(results) + 1):
-                index = int(index) - 1
+            index = _parse_result_index(token, results)
+            if index is not None:
                 url = results[index].get("url")
                 if url:
                     handler = args.secondary_url_handler if args.secondary_url_handler else args.url_handler
@@ -90,12 +106,13 @@ def interactive_loop(
                 terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() == "c" or new_query.strip().startswith("c "):
-            index = new_query[2:].strip()
-            if not index:
+            token = new_query[2:].strip()
+            if not token:
                 terminal.error.print("[red]Error:[/red] No index specified. Usage: c <number>")
                 continue
-            if index.isdigit() and int(index) in range(1, len(results) + 1):
-                result = results[int(index) - 1]
+            index = _parse_result_index(token, results)
+            if index is not None:
+                result = results[index]
                 url = result.get("url")
                 if url:
                     try:
@@ -108,12 +125,13 @@ def interactive_loop(
                 terminal.error.print("[red]Error:[/red] Invalid index specified.")
             continue
         elif new_query.strip() == "C" or new_query.strip().startswith("C "):
-            index = new_query[2:].strip()
-            if not index:
+            token = new_query[2:].strip()
+            if not token:
                 terminal.error.print("[red]Error:[/red] No index specified. Usage: C <number>")
                 continue
-            if index.isdigit() and int(index) in range(1, len(results) + 1):
-                result = results[int(index) - 1]
+            index = _parse_result_index(token, results)
+            if index is not None:
+                result = results[index]
                 category = result.get("category", None)
                 template = result.get("template", None)
 
@@ -144,36 +162,18 @@ def interactive_loop(
                 terminal.error.print("End of results: no more results to load.")
                 continue
             if action == "render":
-                print_results(
-                    results,
-                    count=session.display_count,
-                    start_at=start_at,
-                    expand=args.expand,
-                    max_content_words=args.max_content_words,
-                )
+                _render_results(session, args, start_at)
                 continue
             break
         elif new_query.strip() == "p":
             session.previous_page()
             start_at = session.start_at
-            print_results(
-                results,
-                count=session.display_count,
-                start_at=start_at,
-                expand=args.expand,
-                max_content_words=args.max_content_words,
-            )
+            _render_results(session, args, start_at)
             continue
         elif new_query.strip() == "f":
             session.first_page()
             start_at = session.start_at
-            print_results(
-                results,
-                count=session.display_count,
-                start_at=start_at,
-                expand=args.expand,
-                max_content_words=args.max_content_words,
-            )
+            _render_results(session, args, start_at)
             continue
         elif new_query.strip() == "t" or new_query.strip().startswith("t "):
             time_range = new_query[2:].strip()
@@ -274,13 +274,7 @@ def interactive_loop(
             break
         elif new_query.strip() == "x":
             args.expand = not args.expand
-            print_results(
-                results,
-                count=session.display_count,
-                start_at=start_at,
-                expand=args.expand,
-                max_content_words=args.max_content_words,
-            )
+            _render_results(session, args, start_at)
             continue
         elif new_query.strip() == "s":
 
@@ -328,13 +322,7 @@ def interactive_loop(
                     raise ValueError
                 args.max_content_words = max_words
                 console.print(f"[green]Max content words set to:[/green] {max_words}")
-                print_results(
-                    results,
-                    count=session.display_count,
-                    start_at=start_at,
-                    expand=args.expand,
-                    max_content_words=args.max_content_words,
-                )
+                _render_results(session, args, start_at)
                 continue
             except ValueError:
                 terminal.error.print("[red]Error:[/red] Invalid value. Please enter a non-negative integer.")
@@ -344,12 +332,12 @@ def interactive_loop(
             console.print(f"Debug mode {'enabled' if debug_enabled else 'disabled'}")
             continue
         elif new_query.strip() == "j" or new_query.strip().startswith("j "):
-            index = new_query[2:].strip()
-            if not index:
+            token = new_query[2:].strip()
+            if not token:
                 terminal.error.print("[red]Error:[/red] No index specified. Usage: j <number>")
                 continue
-            if index.isdigit() and int(index) in range(1, len(results) + 1):
-                index = int(index) - 1
+            index = _parse_result_index(token, results)
+            if index is not None:
                 console.print(json.dumps(results[index], indent=2, ensure_ascii=False), markup=False)
             else:
                 terminal.error.print("[red]Error:[/red] Invalid index specified.")
