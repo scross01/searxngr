@@ -155,3 +155,14 @@ def test_load_error_exits_before_search(monkeypatch, tmp_path):
 
     assert code == 1
     client.search.assert_not_called()
+
+
+@pytest.mark.parametrize("argv", [[], ["--json"]])
+def test_missing_query_is_a_usage_error(monkeypatch, capsys, argv):
+    code, client = run_main(monkeypatch, argv)
+
+    captured = capsys.readouterr()
+    assert code == 2
+    assert captured.out == ""
+    assert captured.err.startswith("usage: searxngr")
+    client.search.assert_not_called()

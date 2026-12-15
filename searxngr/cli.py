@@ -532,8 +532,8 @@ def main() -> None:
         sys.exit(0)
 
     if query == "":
-        parser.print_usage()
-        sys.exit(0)
+        parser.print_usage(sys.stderr)
+        sys.exit(2)
 
     session = SearchSession(query=query, page_size=args.num)
 
