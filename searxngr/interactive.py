@@ -194,7 +194,7 @@ def interactive_loop(
                 session.reset()
                 break
         elif new_query.strip() == "e" or new_query.strip().startswith("e "):
-            from .constants import parse_engine_command, validate_engines
+            from .engines import parse_engine_command, validate_engines
 
             engine_input = new_query[2:].strip()
             if not engine_input:

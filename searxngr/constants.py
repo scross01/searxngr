@@ -1,5 +1,3 @@
-from rich.markup import escape
-
 from .__version__ import __version__
 from .console import terminal
 
@@ -58,51 +56,6 @@ SEARXNG_CATEGORIES = [
 ]
 
 
-def parse_engine_command(engine_input: str) -> tuple:
-    to_add = []
-    to_remove = []
-    replacement_list = []
-    has_modifiers = False
-
-    engines = []
-    for part in engine_input.replace(",", " ").split():
-        engines.append(part.strip())
-
-    for engine in engines:
-        if engine.startswith("+"):
-            to_add.append(engine[1:])
-            has_modifiers = True
-        elif engine.startswith("-"):
-            to_remove.append(engine[1:])
-            has_modifiers = True
-        else:
-            replacement_list.append(engine)
-
-    return to_add, to_remove, replacement_list, has_modifiers
-
-
-def validate_engines(engines: list[str], searxng_client) -> tuple:
-    try:
-        available_engines = searxng_client.engines()
-        available_engine_names = {engine["name"] for engine in available_engines}
-    except Exception as e:
-        terminal.error.print(
-            f"[red]Error:[/red] Could not fetch available engines from SearXNG instance. "
-            f"Please check your SearXNG instance URL and network connection. Error: {escape(str(e))}"
-        )
-        terminal.error.print("[yellow]Note:[/yellow] Engine validation skipped, using provided engines as-is.")
-        return engines, []
-
-    valid_engines = []
-    invalid_engines = []
-
-    for engine in engines:
-        if engine in available_engine_names:
-            valid_engines.append(engine)
-        else:
-            invalid_engines.append(engine)
-
-    return valid_engines, invalid_engines
 
 
 

@@ -6,9 +6,8 @@ from searxngr.constants import (
     SAFE_SEARCH_OPTIONS,
     SEARXNG_CATEGORIES,
     TIME_RANGE_OPTIONS,
-    parse_engine_command,
-    validate_engines,
 )
+from searxngr.engines import parse_engine_command, validate_engines
 from searxngr.validation import (
     is_valid_safe_search,
     resolve_time_range,
