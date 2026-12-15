@@ -22,3 +22,7 @@ def test_non_numeric_reliability_is_shown_verbatim():
 def test_missing_reliability_renders_nothing():
     assert format_reliability(None) is None
     assert format_reliability("") is None
+
+
+def test_hostile_reliability_text_is_sanitized():
+    assert "\x1b" not in format_reliability("N/A\x1b]52;c;cGF5bG9hZA\x07")

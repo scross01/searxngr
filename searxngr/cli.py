@@ -19,7 +19,7 @@ from .client import (
     error_console,
 )
 from .config import SearxngrConfig
-from .console import terminal
+from .console import clean_text, terminal
 from .constants import SEARXNG_CATEGORIES, TIME_RANGE_OPTIONS, URL_HANDLER
 from .formatter import print_results
 from .interactive import interactive_loop
@@ -75,7 +75,7 @@ def handle_results(
         if url:
             open_url(url, args.url_handler)
         else:
-            error_console.print(f"[red]Error:[/red] No URL found in result {escape(str(result))}")
+            error_console.print(f"[red]Error:[/red] No URL found in result {escape(clean_text(result))}")
         return (False, results)
 
     print_results(
@@ -95,7 +95,7 @@ def format_reliability(raw) -> str | None:
     try:
         score = int(raw)
     except (TypeError, ValueError):
-        return escape(str(raw))
+        return escape(clean_text(raw))
     if score == 0:
         return f"[red]{score}[/red]"
     if score < 100:
@@ -505,12 +505,13 @@ def main() -> None:
 
         for engine in engines:
             reliability = format_reliability(engine["reliability"])
+            errors = f" [red]({escape(clean_text(engine['errors']))})[/red]" if engine["errors"] else ""
 
             table.add_row(
-                escape(engine["name"]) + (f" [red]({escape(str(engine['errors']))})[/red]" if engine["errors"] else ""),
-                escape(engine["url"]),
-                escape(" ".join(engine["bangs"])),
-                escape(" ".join(engine["categories"])),
+                escape(clean_text(engine["name"])) + errors,
+                escape(clean_text(engine["url"])),
+                escape(clean_text(" ".join(engine["bangs"]))),
+                escape(clean_text(" ".join(engine["categories"]))),
                 reliability,
             )
         console.print(table)
@@ -527,7 +528,7 @@ def main() -> None:
         for category in categories.keys():
             c = list(categories[category])
             c.sort()
-            table.add_row(escape(category), escape(",".join(c)))
+            table.add_row(escape(clean_text(category)), escape(clean_text(",".join(c))))
         console.print(table)
         sys.exit(0)
 

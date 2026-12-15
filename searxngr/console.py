@@ -77,4 +77,13 @@ class TerminalState:
         return self.debug
 
 
+# C0 controls except tab/newline, plus DEL and C1 controls.
+_UNSAFE_CONTROLS = ({c for c in range(0x20)} - {0x09, 0x0A}) | set(range(0x7F, 0xA0))
+
+
+def clean_text(value: object) -> str:
+    """Strip terminal control characters from remote text (keep tab/newline)."""
+    return str(value).translate({c: None for c in _UNSAFE_CONTROLS})
+
+
 terminal = TerminalState()

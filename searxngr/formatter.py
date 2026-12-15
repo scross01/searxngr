@@ -9,19 +9,12 @@ from html2text import html2text
 from rich.markup import escape
 from rich.text import Text
 
+from .console import clean_text as _clean
 from .console import terminal
 from .constants import MAX_CONTENT_WORDS
 from .validation import validate_result_url
 
 console = terminal.result
-
-# C0 controls except tab/newline, plus DEL and C1 controls.
-_UNSAFE_CONTROLS = ({c for c in range(0x20)} - {0x09, 0x0A}) | set(range(0x7F, 0xA0))
-
-
-def _clean(value: object) -> str:
-    """Strip terminal control characters from remote text (keep tab/newline)."""
-    return str(value).translate({c: None for c in _UNSAFE_CONTROLS})
 
 
 def _safe_link_target(url: str) -> str | None:

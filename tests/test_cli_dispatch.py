@@ -119,6 +119,26 @@ def test_list_categories_prints_table(monkeypatch, capsys):
     assert "general" in capsys.readouterr().out
 
 
+def test_list_engines_strips_terminal_controls(monkeypatch, capsys):
+    engines = [
+        {
+            "name": "evil\x1b]52;c;cGF5bG9hZA\x07",
+            "url": "https://evil.example/\x1b[2J",
+            "bangs": ["!e"],
+            "categories": ["general"],
+            "reliability": "N/A\x1b[31m",
+            "errors": "boom\x1b]0;title\x07",
+        }
+    ]
+
+    code, _ = run_main(monkeypatch, ["--list-engines"], engines=engines)
+
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert "evil" in out
+
+
 def test_news_and_videos_conflict(monkeypatch, capsys):
     code, client = run_main(monkeypatch, ["--news", "--videos", "query"])
 
