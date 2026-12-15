@@ -160,6 +160,8 @@ Argument and value checks shared by the CLI and interactive layers:
 - argparse types: `non_negative_int`, `positive_finite_float`,
   `bounded_retry_int`
 - Value checks: `is_valid_safe_search`, `resolve_time_range`
+- Command splitting: `split_command` (platform-aware `shlex` rules shared by the
+  CLI, config wizard and URL opening)
 - URL checks: `validate_url_handler`, `validate_result_url` (http/https
   allowlist before opening a result), `validate_url_syntax` (zero-network
   instance URL check at startup)
@@ -171,8 +173,9 @@ handler:
 
 - Rejects non-http(s) URLs through `validate_result_url` before invoking
   anything
-- Splits the configured handler with `shlex`, appends the URL as argv, and
-  reports missing handlers or non-zero exits on stderr
+- Splits the configured handler with `split_command` (platform-aware quoting),
+  appends the URL as argv, and reports malformed commands, missing handlers or
+  non-zero exits on stderr
 
 ## Component Relationships
 
@@ -439,8 +442,11 @@ brought across and what was deliberately not.
 ### Development Dependencies
 
 - **`pytest`**: Testing framework with extensive mocking support
+- **`pytest-cov`**: Local coverage report (`make coverage`)
+- **`mypy`**: Static type checking (`make typecheck`, a CI gate)
 - **`ruff`**: Linting and formatting (flake8-equivalent rule set, 120 character
   line limit)
+- **`mdformat`** (+ `mdformat-gfm`): Markdown formatting (`make fmt`)
 - **`hatchling`**: Build backend for package distribution
 - **`uv`**: Package manager and tool installer
 
