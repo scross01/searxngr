@@ -43,6 +43,11 @@ jobs:
           uv lock --check
           uv build
 
+      - name: Smoke-test the built wheel
+        run: |
+          uvx --from dist/*.whl searxngr --version
+          uvx --from dist/*.whl searxngr --help > /dev/null
+
       - name: Prepare draft release
         env:
           GH_TOKEN: ${{ github.token }}

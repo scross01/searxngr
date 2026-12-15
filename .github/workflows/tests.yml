@@ -40,3 +40,7 @@ jobs:
         run: |
           uv lock --check
           uv build
+      - name: Smoke-test the built wheel
+        run: |
+          uvx --from dist/*.whl searxngr --version
+          uvx --from dist/*.whl searxngr --help > /dev/null
