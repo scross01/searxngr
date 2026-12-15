@@ -325,7 +325,9 @@ keys. Other settings are not read from the environment.
 
 - **Primary**: `$XDG_CONFIG_HOME/searxngr/config.ini`
 - **Fallback**: `~/.config/searxngr/config.ini`
-- **Development**: Local `config.ini` for testing
+- **Development/tests**: `SearxngrConfig(config_path=..., config_file=...)`
+  accepts explicit paths (see `tests/test_config.py`); there is no repo-local
+  `config.ini` discovery.
 
 ## Search Categories
 
