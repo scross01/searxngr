@@ -31,6 +31,15 @@ def _safe_link_target(url: str) -> str | None:
     return url if _clean(url) == url else None
 
 
+def _print_media_metadata(result: dict[str, Any]) -> None:
+    author = result.get("author")
+    length = result.get("length")
+    if isinstance(length, float):
+        length = f"{int(length // 60):02}:{int(length % 60):02}"
+    if author or length:
+        console.print(f"     [cyan dim]{escape(_clean(length or ''))}[/cyan dim] {escape(_clean(author or ''))}")
+
+
 def print_results(
     results: list[dict[str, Any]],
     count: int,
@@ -62,7 +71,6 @@ def print_results(
             content = str(content)
         content_text = _clean(html2text(content)).strip() if content else ""
         content_words = content_text.split(" ") if content_text else []
-        content = None
         if max_content_words == 0:
             content = " ".join(content_words)
         elif len(content_words) > max_content_words:
@@ -116,23 +124,9 @@ def print_results(
                 style = f"bright_blue underline link {target}" if target else "bright_blue underline"
                 console.print(Text(_clean(img_src), style=style), highlight=False)
         if category == "videos":
-            author = result.get("author")
-            length = result.get("length")
-            if isinstance(length, float):
-                length = f"{int(length // 60):02}:{int(length % 60):02}"
-            if author or length:
-                console.print(
-                    f"     [cyan dim]{escape(_clean(length or ''))}[/cyan dim] {escape(_clean(author or ''))}"
-                )
+            _print_media_metadata(result)
         if category == "music" and result.get("publishedDate"):
-            author = result.get("author")
-            length = result.get("length")
-            if isinstance(length, float):
-                length = f"{int(length // 60):02}:{int(length % 60):02}"
-            if author or length:
-                console.print(
-                    f"     [cyan dim]{escape(_clean(length or ''))}[/cyan dim] {escape(_clean(author or ''))}"
-                )
+            _print_media_metadata(result)
         if category == "map":
             address = result.get("address")
             if isinstance(address, dict):
@@ -150,8 +144,6 @@ def print_results(
             longitude = result.get("longitude")
             latitude = result.get("latitude")
             console.print(f"     [cyan dim]{escape(_clean(latitude))}, {escape(_clean(longitude))}[/cyan dim]")
-        if category == "it":
-            pass
         if category == "science":
             journal = result.get("journal")
             publisher = result.get("publisher")
