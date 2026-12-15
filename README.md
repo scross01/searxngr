@@ -259,12 +259,12 @@ configuration defaults.
 usage: searxngr [-h] [-q QUERY] [--searxng-url SEARXNG_URL]
                 [-c [CATEGORY ...]] [--config] [-d] [-e [ENGINE ...]] [-x]
                 [-j] [--http-method METHOD] [--timeout SECONDS]
-                [--retries {0,1,2,3,4,5}] [--json] [-l LANGUAGE]
-                [--list-categories] [--list-engines] [--lucky]
-                [--no-verify-ssl] [--nocolor] [--np] [--noua] [-n N]
-                [--safe-search FILTER] [-w SITE] [-t TIME_RANGE] [--unsafe]
-                [--url-handler UTIL] [--secondary-url-handler UTIL] [-v] [-F]
-                [-M] [-N] [-S] [-V] [-m N]
+                [--retries RETRIES] [--json] [-l LANGUAGE] [--list-categories]
+                [--list-engines] [--lucky] [--no-verify-ssl] [--nocolor]
+                [--np] [--noua] [-n N] [--safe-search FILTER] [-w SITE]
+                [-t TIME_RANGE] [--unsafe] [--url-handler UTIL]
+                [--secondary-url-handler UTIL] [-v] [-F] [-M] [-N] [-S] [-V]
+                [-m N]
                 [QUERY ...]
 
 Perform a search using SearXNG
@@ -294,8 +294,7 @@ options:
   --http-method METHOD  HTTP method to use for search requests. GET or POST
                         (default: GET)
   --timeout SECONDS     HTTP request timeout in seconds (default: 30.0)
-  --retries {0,1,2,3,4,5}
-                        retries per request for transient transport/5xx
+  --retries RETRIES     retries per request for transient transport/5xx
                         failures (default: 2)
   --json                output one server page of search results in JSON
                         format and exit (pagination options do not aggregate
