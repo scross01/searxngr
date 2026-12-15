@@ -1,8 +1,10 @@
 import json
+from io import StringIO
 from unittest.mock import MagicMock, patch
 
 import pytest
 from prompt_toolkit.formatted_text import ANSI, to_formatted_text
+from rich.console import Console
 
 from searxngr.console import InteractiveConsole
 from searxngr.interactive import interactive_loop
@@ -1036,3 +1038,33 @@ class TestInteractive:
                     searxng=MagicMock(),
                 )
         assert exc_info.value.code == 0
+
+    # ------------------------------------------------------------------
+    # Settings view markup safety — plan 036
+    # ------------------------------------------------------------------
+
+    def test_settings_view_escapes_markup_in_values(self):
+        """s renders hostile site/engine values without raising MarkupError"""
+        mock_args = MockArgs()
+        mock_args.site = "x[/]"
+        mock_args.engines = ["ok", "evil[/]"]
+        buffer = StringIO()
+        console = Console(file=buffer, force_terminal=False, width=200)
+
+        with (
+            patch("searxngr.interactive.Prompt.ask", side_effect=["s", "q"]),
+            patch("searxngr.interactive.console", console),
+            pytest.raises(SystemExit),
+        ):
+            run_session_loop(
+                mock_args,
+                [],
+                query="test",
+                start_at=0,
+                pageno=1,
+                searxng=MagicMock(),
+            )
+
+        output = buffer.getvalue()
+        assert "evil[/]" in output
+        assert "x[/]" in output

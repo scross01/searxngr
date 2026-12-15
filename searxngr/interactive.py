@@ -286,27 +286,35 @@ def interactive_loop(
             )
             continue
         elif new_query.strip() == "s":
+
+            def _show(value) -> str:
+                return escape(str(value))
+
+            engines = _show(", ".join(args.engines)) if args.engines else "[dim]not set[/dim]"
+            categories = _show(", ".join(args.categories)) if args.categories else "[dim]not set[/dim]"
+            language = _show(args.language) if args.language else "[dim]not set[/dim]"
+            site = _show(args.site) if args.site else "[dim]not set[/dim]"
             console.print(
                 textwrap.dedent(
                     f"""
-                    SearXNG URL:       {args.searxng_url}
-                    HTTP method:       {args.http_method}
-                    Timeout:           {args.timeout}
+                    SearXNG URL:       {_show(args.searxng_url)}
+                    HTTP method:       {_show(args.http_method)}
+                    Timeout:           {_show(args.timeout)}
                     Verify SSL:        {"enabled" if not args.no_verify_ssl else "disabled"}
-                    Result per page:   {args.num if args.num > 0 else "[dim]default[/dim]"}
-                    Engines:           {args.engines if args.engines else "[dim]not set[/dim]"}
-                    Categories:        {args.categories if args.categories else "[dim]not set[/dim]"}
-                    Language:          {args.language if args.language else "[dim]not set[/dim]"}
-                    Safe search:       {args.safe_search}
-                    Site filter:       {args.site if args.site else "[dim]not set[/dim]"}
-                    Time range filter: {args.time_range if args.time_range else "[dim]not set[/dim]"}
+                    Result per page:   {_show(args.num) if args.num > 0 else "[dim]default[/dim]"}
+                    Engines:           {engines}
+                    Categories:        {categories}
+                    Language:          {language}
+                    Safe search:       {_show(args.safe_search)}
+                    Site filter:       {site}
+                    Time range filter: {_show(args.time_range) if args.time_range else "[dim]not set[/dim]"}
                     Expand URLs:       {"enabled" if args.expand else "[dim]disabled[/dim]"}
                     Max Content Words: {
-                        args.max_content_words if args.max_content_words != 0 else "[dim]disabled[/dim]"
+                        _show(args.max_content_words) if args.max_content_words != 0 else "[dim]disabled[/dim]"
                     }
-                    URL Handler:       {args.url_handler}
+                    URL Handler:       {_show(args.url_handler)}
                     Secondary Handler: {
-                        args.secondary_url_handler if args.secondary_url_handler else "[dim]not set[/dim]"
+                        _show(args.secondary_url_handler) if args.secondary_url_handler else "[dim]not set[/dim]"
                     }
                     """
                 )
