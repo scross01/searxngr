@@ -61,38 +61,53 @@ Abstracts all communication with SearXNG instances:
   - `SearXNGHTTPError` - HTTP error responses
   - `SearXNGJSONError` - JSON decode errors
   - `SearXNGEngineError` - search-engine failures
-- `SearXNGClient` owns its `httpx.Client` and provides idempotent `close()` plus context-manager cleanup. The CLI registers process-exit cleanup for the long-lived search client, while one-off setup probes use context-managed `httpx.Client` instances; interactive pages reuse the same search client until session exit.
+- `SearXNGClient` owns its `httpx.Client` and provides idempotent `close()` plus
+  context-manager cleanup. The CLI registers process-exit cleanup for the
+  long-lived search client, while one-off setup probes use context-managed
+  `httpx.Client` instances; interactive pages reuse the same search client until
+  session exit.
 
 ### 3. Configuration Management (`searxngr/config.py`)
 
 Handles all configuration aspects:
 
 - XDG-compliant configuration file management
-- Explicit first-time setup wizard via `--config`; normal search startup is passive
+- Explicit first-time setup wizard via `--config`; normal search startup is
+  passive
 - Environment variable integration
 - Default value management
 - Configuration validation and INI domain fallbacks; INI values are read
-  literally with interpolation disabled so percent signs in URLs and
-  passwords round-trip unchanged
-- Passive loading reports missing/malformed configuration as load errors instead of launching setup; `--config` remains the explicit create/edit path
+  literally with interpolation disabled so percent signs in URLs and passwords
+  round-trip unchanged
+- Passive loading reports missing/malformed configuration as load errors instead
+  of launching setup; `--config` remains the explicit create/edit path
 
-### 4. Engine Management (`engines.py`)
+### 4. Engine Handling (`searxngr/engines.py`)
 
-Dynamically discovers and manages search engines:
+Parses engine data and interactive engine commands:
 
-- Parses SearXNG preferences HTML
-- Extracts engine capabilities and metadata
-- Manages engine categories and reliability scores
-- Handles bang commands and engine switching
+- Parses the SearXNG preferences HTML (`extract_engines_from_preferences`) into
+  engine name, URL, bang shortcuts, categories, reliability score, and reported
+  errors
+- Parses interactive `e` commands into add/remove/replacement lists
+  (`parse_engine_command`)
+- Validates engine names against those the instance advertises
+  (`validate_engines`); applying the resulting selection to the session stays in
+  `interactive.py`
 
 ### 5. Console Interface (`searxngr/console.py`)
 
 Provides terminal ownership and interaction primitives:
 
-- `terminal` singleton owns the result `InteractiveConsole`, stderr diagnostic `Console`, live debug state, prompt-history seeding, and no-color policy.
-- Rich prompt markup is rendered through prompt_toolkit while preserving lazy command history.
-- Password input and terminal-width helpers live with the console adapter.
-- Client/CLI diagnostics use `terminal.error`; normal results, tables, JSON, and interactive content use the result console.
+- `terminal` singleton owns the result `InteractiveConsole`, stderr diagnostic
+  `Console`, live debug state, prompt-history seeding, and no-color policy.
+- Rich prompt markup is rendered through prompt_toolkit while preserving lazy
+  command history.
+- Password input lives with the console adapter; terminal-width handling lives
+  in `formatter.py`, which clamps `os.get_terminal_size()` to a positive wrap
+  width.
+- Client/CLI diagnostics use `terminal.error`; normal results, tables, JSON, and
+  interactive content use the result console.
 
 ### 6. Result Formatter (`searxngr/formatter.py`)
 
@@ -110,29 +125,50 @@ Handles search result display:
 
 Manages interactive console session:
 
-- `interactive_loop()`: Handles interactive command processing for a `SearchSession`
+- `interactive_loop()`: Handles interactive command processing for a
+  `SearchSession`
 - Navigation commands (n, p, f for next/previous/first page)
 - Result opening (index to open, c to copy URL, o for secondary handler)
 - Dynamic configuration (e for engines, t for time range, F for safe search)
 - Debug toggle and settings display
-- Clipboard copy actions report backend failures on stderr without terminating the prompt loop
+- Clipboard copy actions report backend failures on stderr without terminating
+  the prompt loop
 - `SearchSession` (`searxngr/session.py`) owns accumulated unique results, the
   next server-page cursor, display position/page size, zero-count server-page
-  spans, and query/filter resets. `cli.py` retains HTTP fetch/retry and rendering
-  orchestration; interactive navigation requests session actions instead of
-  advancing the server cursor directly.
+  spans, and query/filter resets. `cli.py` retains HTTP fetch/retry and
+  rendering orchestration; interactive navigation requests session actions
+  instead of advancing the server cursor directly.
 
-### 8. Constants and Helpers (`searxngr/constants.py`)
+### 8. Constants (`searxngr/constants.py`)
 
-Global constants and utility functions:
+Static defaults and shared data, with no behavior:
 
-- Default settings and configuration values
-- Helper functions: `parse_engine_command()`, `validate_engines()`,
-  `validate_url_handler()`, `validate_result_url()` (scheme allowlist for
-  opening result URLs), `validate_url_syntax()` (zero-network URL syntax check
-  at startup)
-- Platform-specific default editors and time-range definitions
+- Default settings and configuration values (`RESULT_COUNT`, `SAFE_SEARCH`,
+  `HTTP_METHOD`, `HTTP_TIMEOUT`, `MAX_CONTENT_WORDS`, ...)
+- Platform-specific default URL handlers
+- Safe-search and time-range option tables
 - Search category definitions
+
+### 9. Validation Helpers (`searxngr/validation.py`)
+
+Argument and value checks shared by the CLI and interactive layers:
+
+- argparse types: `non_negative_int`, `positive_finite_float`,
+  `bounded_retry_int`
+- Value checks: `is_valid_safe_search`, `resolve_time_range`
+- URL checks: `validate_url_handler`, `validate_result_url` (http/https
+  allowlist before opening a result), `validate_url_syntax` (zero-network
+  instance URL check at startup)
+
+### 10. URL Opening (`searxngr/urls.py`)
+
+`open_url()` is the single chokepoint for handing a result URL to a local
+handler:
+
+- Rejects non-http(s) URLs through `validate_result_url` before invoking
+  anything
+- Splits the configured handler with `shlex`, appends the URL as argv, and
+  reports missing handlers or non-zero exits on stderr
 
 ## Component Relationships
 
@@ -144,32 +180,42 @@ graph TB
     B --> E[formatter.py print_results]
     B --> F[interactive.py interactive_loop]
     B --> S[session.py SearchSession]
-    F --> S
+    B --> U[urls.py open_url]
+    B --> V[validation.py]
     B --> G[constants.py]
-    
+    F --> S
+    F --> E
+    F --> U
+    F --> V
+    F --> M[engines.py]
+
     C --> H[Configuration File]
     C --> I[XDG Directories]
-    
+    C --> V
+
     D --> J[HTTP Requests]
     D --> K[JSON Parsing]
     D --> L[Custom Exceptions]
-    
-    M[engines.py] --> N[Engine Discovery]
-    M --> O[Category Management]
-    
-    P[console.py] --> Q[Rich Formatting]
-    P --> R[History Navigation]
-    
+    D --> M
+
+    M --> N[Preferences HTML Parsing]
+    M --> O[Engine Command Parsing and Validation]
+
+    P[console.py] --> Q[Rich Consoles]
+    P --> R[Prompt History]
+
     E --> Q
-    E --> S[Result Processing]
-    
+    E --> V
+
+    U --> V
+
     F --> T[Prompt Input]
-    F --> U[Command Parsing]
+    F --> W[Command Parsing]
     F --> Q
-    
-    G --> V[Constants]
-    G --> W[Helper Functions]
-    
+
+    G --> X[Static Defaults and Categories]
+    V --> G
+
     style B fill:#e1f5fe
     style C fill:#f3e5f5
     style D fill:#e8f5e8
@@ -251,6 +297,7 @@ http_method = GET
 timeout = 30
 retries = 2
 max_content_words = 128
+debug = false
 no_verify_ssl = false
 no_user_agent = false
 no_color = false
@@ -303,7 +350,8 @@ graph LR
 ### Content Processing Pipeline
 
 1. **HTML to Text Conversion**: Uses `html2text` for content previews
-1. **Content Truncation**: Limits to `MAX_CONTENT_WORDS` (128 words)
+1. **Content Truncation**: Limits content to `max_content_words` (default 128
+   words; `0` disables truncation)
 1. **Date Parsing**: `dateutil.parser` with `babel` localization
 1. **Terminal Formatting**: Dynamic width adjustment using
    `os.get_terminal_size()`
@@ -330,12 +378,12 @@ brought across and what was deliberately not.
   repeated pages, and fetches at most ten pages per display cycle. Navigation
   state is owned by `SearchSession`, so resuming after an exhausted local page
   fetches the current server cursor instead of skipping a page. If that fetch
-  returns no new results, the session marks results exhausted, restores the
-  last visible fixed-size window (or keeps the final zero-count span), and
-  the CLI/interactive layers report “End of results” without another fetch.
-  `-n 0` displays one server-default response and tracks its span for
-  back/first navigation.
-  `--json` always returns exactly one server page (`-n` controls text display only).
+  returns no new results, the session marks results exhausted, restores the last
+  visible fixed-size window (or keeps the final zero-count span), and the
+  CLI/interactive layers report “End of results” without another fetch. `-n 0`
+  displays one server-default response and tracks its span for back/first
+  navigation. `--json` always returns exactly one server page (`-n` controls
+  text display only).
 - **Partial-result preservation** — a failed engine contributes an error
   diagnostic while results from healthy engines are still shown; a successful
   zero-match search returns `[]`, a failure without results exits nonzero.
@@ -355,17 +403,20 @@ brought across and what was deliberately not.
 
 ### Fork tracking status
 
-| Fork | Status |
-|---|---|
-| [wawow830/searxngr](https://github.com/wawow830/searxngr) | **Merged** — reliability work incorporated in 0.9.0 (cherry-picks `f905838`, `9e9879e`, `d14707e`); `--fallback-engines` excluded; re-check before future merges |
-| n4s5ti/searxngr | Nothing to merge — stale May 2026 snapshot, 0 commits ahead |
-| noahbenjamin1994/searxngr | Nothing to merge — earlier work already in upstream `main` |
+- **[wawow830/searxngr](https://github.com/wawow830/searxngr)** — **Merged**:
+  reliability work incorporated in 0.9.0 (cherry-picks `f905838`, `9e9879e`,
+  `d14707e`); `--fallback-engines` excluded; re-check before future merges.
+- **n4s5ti/searxngr** — Nothing to merge: stale May 2026 snapshot, 0 commits
+  ahead.
+- **noahbenjamin1994/searxngr** — Nothing to merge: earlier work already in
+  upstream `main`.
 
 ## External Dependencies
 
 ### Core Runtime Dependencies
 
-- **`httpx`**: Synchronous HTTP client (`httpx.Client`) for SearXNG communication
+- **`httpx`**: Synchronous HTTP client (`httpx.Client`) for SearXNG
+  communication
 - **`rich`**: Terminal formatting and rich text display
 - **`prompt-toolkit`**: Interactive console features and command history
 - **`beautifulsoup4`**: HTML parsing for engine extraction
@@ -434,7 +485,9 @@ error messages.
 ### User Experience Error Handling
 
 - **Configuration Errors**: Clear error messages with setup guidance
-- **First-time Setup**: Interactive wizard available only via explicit `searxngr --config`; normal search startup is passive and reports configuration errors on stderr
+- **First-time Setup**: Interactive wizard available only via explicit
+  `searxngr --config`; normal search startup is passive and reports
+  configuration errors on stderr
 - **Debug Mode**: Verbose error output for troubleshooting
 - **Graceful Degradation**: Continued operation with missing data
 
@@ -473,7 +526,8 @@ flowchart TD
 The application supports dynamic engine management during interactive sessions:
 
 - **Engine Switching**: Add/remove engines with `e +engine` or `e -engine`
-- **Category Management**: Switch between search categories
+- **Categories and Language**: Set at startup from `config.ini` or the `-c`/`-l`
+  options; there is no interactive switch today (an open spike, not shipped)
 - **History Navigation**: Arrow key navigation through search history
 - **URL Handlers**: Configurable primary and secondary URL handlers
 

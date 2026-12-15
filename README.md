@@ -18,12 +18,13 @@ various search categories and advanced filtering options.
 - 👷 **Safe search filtering** (none, moderate, strict)
 - 📅 **Time-range filtering** (day, week, month, year)
 - 👨‍💻 **JSON output** option for scripting
-- ⚙️ **Guided configuration** with explicit `--config` setup; normal startup is passive
+- ⚙️ **Guided configuration** with explicit `--config` setup; normal startup is
+  passive
 - 🐧 **Cross-platform** support (macOS, Linux, Windows)
 
 ## Installation
 
-Installation requires the
+The `uv`-based installation methods below require the
 [`uv`](https://docs.astral.sh/uv/getting-started/installation/) package manager.
 
 ### Homebrew (macOS / Linux)
@@ -33,15 +34,16 @@ brew tap scross01/tools
 brew install searxngr
 ```
 
-### PyPI
+### PyPI (once published)
 
-Run the published release without installing:
+The package is not yet on PyPI; use Homebrew or the git install below until the
+first release. Once published, run the release without installing:
 
 ```shell
 uvx searxngr
 ```
 
-Install it persistently:
+or install it persistently:
 
 ```shell
 uv tool install searxngr
@@ -49,8 +51,8 @@ uv tool install searxngr
 
 ### uv from Git
 
-To try it without installing (runs from the repo's default branch; add `@v0.10.0`
-to pin a release tag):
+To try it without installing (runs from the repo's default branch; add
+`@v0.10.0` to pin a release tag):
 
 ```shell
 uvx git+https://github.com/scross01/searxngr
@@ -103,14 +105,20 @@ creating initial configuration file /root/.config/searxngr/config.ini
 Enter your SearXNG instance URL [https://searxng.example.com]: https://searxng.example.com
 Disable SSL verification (y/N)? y
 Connection successful.
-Initial setting created. Run 'searxngr --config' again to edit all settings.
+Using default URL handler: open
+Initial settings created. Run 'searxngr --config' again to edit all settings.
 ```
+
+The URL handler line shows the platform default (`open` on macOS, `xdg-open` on
+Linux, `explorer` on Windows); if it is not installed, `searxngr` prompts for a
+command instead.
 
 The setup will:
 
 1. Prompt for your SearXNG instance URL
 1. If using HTTPS, ask whether to disable SSL verification
 1. Validate that the instance is reachable
+1. Detect the platform URL handler, prompting for one if it is missing
 1. Create the configuration file
 1. Show the location and how to edit settings later
 
@@ -131,6 +139,8 @@ searxng_url = https://searxng.example.com
 # no_verify_ssl = false
 # no_user_agent = false
 # no_color = false
+# max_content_words = 128
+# debug = false
 # url_handler = open
 # secondary_url_handler =
 ```
@@ -166,6 +176,10 @@ searxng_url = https://searxng.example.com
 - `secondary_url_handler` - alternative command to open URLs using secondary
   handler. Falls back to `url_handler` if not set. Useful for different browsers
   or command-line tools.
+- `max_content_words` - maximum number of words to show per result content
+  before truncating. Default is `128`; use `0` to disable truncation.
+- `debug` - show verbose diagnostic output. Default is `false`; the same is
+  available per run with `-d`/`--debug` or the interactive `d` command.
 
 ## Usage
 
@@ -205,19 +219,19 @@ return the results to integrate `searxngr` into pipelines or other commands
 searxngr --json 'C++ & C# differences' > results.json
 ```
 
-JSON mode returns one server page; `-n`/pagination options control text
-display and do not aggregate multiple JSON pages (there is no JSON page
-cursor). Search diagnostics go to stderr; a failed search with no results
-exits nonzero, while a successful search with no matches returns `[]`.
-Partial results are retained when other engines fail. Interactive prompting
-is disabled when stdin or stdout is not a terminal (or pass `--np`).
+JSON mode returns one server page; `-n`/pagination options control text display
+and do not aggregate multiple JSON pages (there is no JSON page cursor). Search
+diagnostics go to stderr; a failed search with no results exits nonzero, while a
+successful search with no matches returns `[]`. Partial results are retained
+when other engines fail. Interactive prompting is disabled when stdin or stdout
+is not a terminal (or pass `--np`).
 
 A reachable SearXNG server with JSON output enabled is still required. Enable
 multiple working engines on that server so one blocked engine does not disable
 all searches; the CLI does not bypass CAPTCHAs or change servers automatically.
 
-Warnings and errors are written to stderr while result tables and JSON remain
-on stdout. Use `--nocolor` or set `NO_COLOR` to disable color in both result and
+Warnings and errors are written to stderr while result tables and JSON remain on
+stdout. Use `--nocolor` or set `NO_COLOR` to disable color in both result and
 diagnostic output. Zero counts remain valid for server-default pages and
 untruncated content; negative counts and invalid timeouts are rejected, while
 invalid `config.ini` values fall back to built-in defaults with a warning.
@@ -300,7 +314,8 @@ options:
                         none)
   --url-handler UTIL    Command to open URLs in the browser (default: open)
   --secondary-url-handler UTIL
-                        Command to open URLs using secondary handler
+                        Command to open URLs using secondary handler (default:
+                        not set)
   -v, --version         show program's version number and exit
   -F, --files           show results from files section. (same as --categories
                         files)
@@ -314,7 +329,7 @@ options:
                         --categories videos)
   -m N, --max-content-words N
                         maximum number of words to display in result content
-                        before truncation (default: 128); N=0 disables
+                        before truncating (default: 128); N=0 disables
                         truncation
 ```
 
@@ -442,14 +457,14 @@ Usage:
 
 ### Example for formatted text output in the console
 
-The following example shows how to read a result page in the terminal instead
-of opening a browser, using
+The following example shows how to read a result page in the terminal instead of
+opening a browser, using
 [github.com/scross01/fetch](https://github.com/scross01/fetch) and
-[glow](https://github.com/charmbracelet/glow). The maintained, versioned
-script is [examples/fetch-glow.sh](examples/fetch-glow.sh); it requires
-`fetch` (`uv tool install github.com/scross01/fetch`) and `glow`
-(`brew install glow`), and is already executable — point searxngr at it with
-`--secondary-url-handler`, then use `o 1`, `o 2`, … in the interactive prompt:
+[glow](https://github.com/charmbracelet/glow). The maintained, versioned script
+is [examples/fetch-glow.sh](examples/fetch-glow.sh); it requires `fetch`
+(`uv tool install github.com/scross01/fetch`) and `glow` (`brew install glow`),
+and is already executable — point searxngr at it with `--secondary-url-handler`,
+then use `o 1`, `o 2`, … in the interactive prompt:
 
 ```shell
 searxngr "my search query" --secondary-url-handler /path/to/fetch-glow.sh
