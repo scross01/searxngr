@@ -416,6 +416,8 @@ def main() -> None:
             "URL must start with http:// or https:// followed by a hostname."
         )
         sys.exit(1)
+    if args.unsafe:
+        args.safe_search = "none"
     if args.safe_search and not is_valid_safe_search(args.safe_search):
         terminal.error.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
         sys.exit(1)
@@ -445,8 +447,6 @@ def main() -> None:
                 sys.exit(1)
     if args.first:
         args.num = 1
-    if args.unsafe:
-        args.safe_search = "none"
 
     if args.url_handler and not validate_url_handler(args.url_handler):
         terminal.error.print(

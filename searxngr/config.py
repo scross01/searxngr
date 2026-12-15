@@ -105,7 +105,11 @@ class SearxngrConfig:
                 if not url_handler:
                     console.print("[red]Error:[/red] Command cannot be empty.")
                     continue
-                command_parts = split_command(url_handler)
+                try:
+                    command_parts = split_command(url_handler)
+                except ValueError:
+                    console.print("[red]Error:[/red] Could not parse the command. Check your quotes.")
+                    continue
                 command = command_parts[0]
                 full_path = shutil.which(command)
                 if full_path is None:
@@ -135,7 +139,7 @@ class SearxngrConfig:
             # language = en
             # http_method = {HTTP_METHOD}
             # timeout = {HTTP_TIMEOUT}
-            # retries = 2
+            # retries = {RETRIES_DEFAULT}
             {no_verify_ssl_line}
             # no_user_agent = false
             # no_color = false

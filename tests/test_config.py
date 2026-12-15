@@ -598,3 +598,22 @@ def test_writable_config_permissions_warn_without_credentials(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "writable by group/others" in err
     assert "chmod 600" in err
+
+
+def test_wizard_reprompts_on_unbalanced_quote(tmp_path, monkeypatch, capsys):
+    config_dir = tmp_path / "searxngr"
+    config = SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    answers = iter(["https://example.com", "", 'open "', "custom"])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+    monkeypatch.setattr(SearxngrConfig, "validate_searxng_url", lambda self, url, verify_ssl: (True, ""))
+    monkeypatch.setattr("searxngr.config.validate_url_handler", lambda handler: False)
+    monkeypatch.setattr("searxngr.config.shutil.which", lambda command: "/usr/bin/custom")
+
+    with pytest.raises(SystemExit) as exc_info:
+        config.create_config_file()
+
+    assert exc_info.value.code == 0
+    written = (config_dir / "config.ini").read_text(encoding="utf-8")
+    assert "url_handler = /usr/bin/custom" in written
+    assert "Check your quotes" in capsys.readouterr().out
