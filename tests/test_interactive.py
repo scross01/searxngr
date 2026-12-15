@@ -725,6 +725,81 @@ class TestInteractive:
         assert mock_prompt.call_count == 2
         mock_error.print.assert_any_call("[red]Error:[/red] Clipboard unavailable: no backend")
 
+    def test_copy_content_image_result_coerces_non_string_img_src(self):
+        """C on an image result with a non-string img_src copies text instead of crashing"""
+        mock_args = MockArgs()
+        results = [{**RESULTS_WITH_URL[0], "category": "images", "img_src": 12345, "content": "caption"}]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["C 1", "q"]
+
+            with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
+                with pytest.raises(SystemExit):
+                    run_session_loop(
+                        mock_args,
+                        results,
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=MagicMock(),
+                    )
+
+        assert mock_prompt.call_count == 2
+        mock_copy.assert_called_once_with("12345")
+
+    def test_copy_content_torrent_coerces_non_string_magnetlink(self):
+        """C on a torrent result with a non-string magnetlink copies text instead of crashing"""
+        mock_args = MockArgs()
+        results = [
+            {
+                **RESULTS_WITH_URL[0],
+                "category": "files",
+                "template": "torrent.html",
+                "magnetlink": ["magnet:?x"],
+                "content": "s",
+            }
+        ]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["C 1", "q"]
+
+            with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
+                with pytest.raises(SystemExit):
+                    run_session_loop(
+                        mock_args,
+                        results,
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=MagicMock(),
+                    )
+
+        assert mock_prompt.call_count == 2
+        copied = mock_copy.call_args[0][0]
+        assert isinstance(copied, str) and "magnet:?x" in copied
+
+    def test_copy_url_coerces_non_string_url(self):
+        """c on a result with a non-string URL copies text instead of crashing"""
+        mock_args = MockArgs()
+        results = [{**RESULTS_WITH_URL[0], "url": 42}]
+
+        with patch("searxngr.interactive.Prompt.ask") as mock_prompt:
+            mock_prompt.side_effect = ["c 1", "q"]
+
+            with patch("searxngr.interactive.pyperclip.copy") as mock_copy:
+                with pytest.raises(SystemExit):
+                    run_session_loop(
+                        mock_args,
+                        results,
+                        query="test",
+                        start_at=0,
+                        pageno=1,
+                        searxng=MagicMock(),
+                    )
+
+        assert mock_prompt.call_count == 2
+        mock_copy.assert_called_once_with("42")
+
     def test_copy_commands_missing_index_reports_usage(self):
         """c / C without an index report usage and never touch the clipboard"""
         mock_args = MockArgs()

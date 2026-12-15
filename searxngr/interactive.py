@@ -35,6 +35,15 @@ def _parse_result_index(token: str, results: list) -> int | None:
     return None
 
 
+def _copy_to_clipboard(value: object) -> None:
+    """Copy a possibly non-string payload, reporting backend failures."""
+    text = value if isinstance(value, str) else str(value)
+    try:
+        pyperclip.copy(text)
+    except pyperclip.PyperclipException as exc:
+        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {escape(str(exc))}")
+
+
 def interactive_loop(
     args,
     session: SearchSession,
@@ -113,10 +122,7 @@ def interactive_loop(
                 result = results[index]
                 url = result.get("url")
                 if url:
-                    try:
-                        pyperclip.copy(url)
-                    except pyperclip.PyperclipException as exc:
-                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {escape(str(exc))}")
+                    _copy_to_clipboard(url)
                 else:
                     terminal.error.print("[red]Error:[/red] No URL found for the selected result.")
             else:
@@ -144,10 +150,7 @@ def interactive_loop(
                     content = html2text(content_raw).strip() if content_raw else ""
 
                 if content:
-                    try:
-                        pyperclip.copy(content)
-                    except pyperclip.PyperclipException as exc:
-                        terminal.error.print(f"[red]Error:[/red] Clipboard unavailable: {escape(str(exc))}")
+                    _copy_to_clipboard(content)
                 else:
                     terminal.error.print("No content found for the selected result.")
             else:
