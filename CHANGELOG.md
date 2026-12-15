@@ -38,6 +38,28 @@
 - Pressing `n` at the final result boundary no longer renders a silently blank
   page when the next server page is empty or all duplicates; the last visible
   window is restored and an end-of-results diagnostic is shown.
+- Fixed the interactive result window skipping a server page after a failed
+  fetch; the window now moves only when a page arrives.
+- Terminal control sequences are stripped from remote engine/category table text
+  and engine diagnostics, and result URLs that are not http(s) strings or
+  contain control characters are refused before use or opening.
+- `--first` and `--lucky` exit nonzero when nothing was opened or there are no
+  results; a missing query prints usage to stderr and exits 2.
+- `--list-categories` prints tokens accepted by `-c`, conflicting category
+  shortcuts are rejected with one consistent message, and a shortcut takes
+  precedence over an invalid `-c` value.
+- URL-handler and `$EDITOR` commands are split with platform-aware quoting
+  (Windows paths with spaces work), a missing handler is reported instead of
+  executed, and a malformed handler no longer tracebacks.
+- Interactive copy coerces non-string remote payloads instead of ending the
+  session; multi-paragraph content is truncated by real word count and empty map
+  metadata is no longer rendered as `None`.
+- The configuration wizard fails gracefully without interactive input, writes to
+  the resolved config path, and unreadable config files are diagnosed
+  accurately; `--version` no longer loads the configuration.
+- Internal: `pytest.ini` now actually configures pytest; added a mypy gate, a
+  local coverage target (`make coverage`), wheel smoke tests in CI, and
+  platform-aware command splitting.
 
 ## 0.9.1
 
