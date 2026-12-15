@@ -423,33 +423,30 @@ def main() -> None:
     if args.safe_search and not is_valid_safe_search(args.safe_search):
         error_console.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
         sys.exit(1)
-    if args.news and args.videos:
-        error_console.print("[red]Error:[/red] You can only use one of --news or --videos at a time.")
-        sys.exit(1)
     if args.time_range:
         normalized_time_range, time_range_error = resolve_time_range(args.time_range)
         if time_range_error is not None:
             error_console.print(f"[red]Error:[/red] {escape(time_range_error)}")
             sys.exit(1)
         args.time_range = normalized_time_range
-    if isinstance(args.categories, list):
-        for category in args.categories:
+    shortcut_categories = [
+        ("--files", args.files, "files"),
+        ("--music", args.music, "music"),
+        ("--news", args.news, "news"),
+        ("--social", args.social, "social+media"),
+        ("--videos", args.videos, "videos"),
+    ]
+    selected = [(flag, category) for flag, enabled, category in shortcut_categories if enabled]
+    if len(selected) > 1:
+        flags = ", ".join(flag for flag, _ in selected)
+        error_console.print(f"[red]Error:[/red] You can only use one of {flags} at a time.")
+        sys.exit(1)
+    if selected:
+        args.categories = [selected[0][1]]
+    else:
+        for category in args.categories or []:
             if not cfg.validate_category(category):
                 sys.exit(1)
-    elif isinstance(args.categories, str):
-        if not cfg.validate_category(args.categories):
-            sys.exit(1)
-        args.categories = [args.categories]
-    if args.files:
-        args.categories = ["files"]
-    if args.music:
-        args.categories = ["music"]
-    if args.news:
-        args.categories = ["news"]
-    if args.social:
-        args.categories = ["social+media"]
-    if args.videos:
-        args.categories = ["videos"]
     if args.first:
         args.num = 1
     if args.unsafe:

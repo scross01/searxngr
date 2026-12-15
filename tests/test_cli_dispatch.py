@@ -157,7 +157,21 @@ def test_news_and_videos_conflict(monkeypatch, capsys):
 
     assert code == 1
     client.search.assert_not_called()
-    assert "only use one of --news or --videos" in capsys.readouterr().err
+    assert "can only use one of" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flags", [["-F", "-N"], ["-M", "-V"], ["--social", "--files"]])
+def test_conflicting_category_shortcuts_are_rejected(monkeypatch, capsys, flags):
+    code, client = run_main(monkeypatch, [*flags, "query"])
+    assert code == 1
+    assert "can only use one of" in capsys.readouterr().err
+    client.search.assert_not_called()
+
+
+def test_invalid_c_is_ignored_when_a_shortcut_overrides_it(monkeypatch):
+    code, client = run_main(monkeypatch, ["-c", "bogus", "-F", "query"], search=[])
+    assert code == 0
+    assert client.search.call_args.kwargs["categories"] == ["files"]
 
 
 @pytest.mark.parametrize(
