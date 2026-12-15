@@ -21,7 +21,10 @@ from searxngr.__version__ import __version__
 from searxngr.validation import validate_result_url
 
 SEARXNG_URL = os.environ.get("SEARXNG_URL", "").rstrip("/")
-pytestmark = pytest.mark.skipif(not SEARXNG_URL, reason="SEARXNG_URL not set; live SearXNG server required")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not SEARXNG_URL, reason="SEARXNG_URL not set; live SearXNG server required"),
+]
 
 READ_TIMEOUT = float(os.environ.get("SEARXNG_TIMEOUT", "90"))
 
