@@ -7,7 +7,7 @@ import random
 import shutil
 import subprocess
 import sys
-from typing import Any
+from typing import Any, NoReturn
 from urllib.parse import urlparse
 
 from rich.markup import escape
@@ -339,73 +339,57 @@ def create_parser(cfg: SearxngrConfig) -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> None:
-    pre_args = parse_pre_args()
-    if pre_args.version and not pre_args.config:
-        console.print(__version__)
-        sys.exit(0)
-
-    cfg = SearxngrConfig()
-
-    parser = create_parser(cfg)
-    args = parser.parse_args()
-
+def _resolve_query(args: argparse.Namespace) -> str:
     query = ""
     if args.query:
         query = " ".join(args.query)
     if args.query_opt:
         query = args.query_opt
+    return query
 
-    terminal.configure(history=[query], no_color=args.nocolor, debug=args.debug)
-    if terminal.debug:
-        terminal.error.print(f"Config: {args}")
 
-    if getattr(cfg, "load_error", None) and not args.config and not pre_args.version:
-        terminal.error.print(f"[red]Error:[/red] {escape(cfg.load_error or '')}")
-        sys.exit(1)
-
-    if args.config:
-        if not os.path.exists(cfg.config_file):
-            try:
-                cfg.create_config_file()
-            except ConfigError as exc:
-                terminal.error.print(f"[red]Error:[/red] {escape(str(exc))}")
-                sys.exit(1)
-            sys.exit(0)
-        console.print(f"opening {cfg.config_file}")
-        editor = os.environ.get("EDITOR")
-        if not editor:
-            system = platform.system()
-            if system == "Linux":
-                fallback = "xdg-open"
-            elif system == "Darwin":
-                fallback = "open"
-            elif system == "Windows":
-                fallback = "notepad"
-            else:
-                fallback = None
-
-            if fallback and shutil.which(fallback):
-                editor = fallback
-            else:
-                terminal.error.print(
-                    "[red]Error:[/red] No editor found. Set $EDITOR environment variable or install an editor."
-                )
-                sys.exit(1)
+def _handle_config_command(cfg: SearxngrConfig) -> NoReturn:
+    if not os.path.exists(cfg.config_file):
         try:
-            subprocess.run(split_command(editor) + [cfg.config_file], check=True)
-        except FileNotFoundError:
-            terminal.error.print(f"[red]Error:[/red] Editor '{escape(editor)}' not found.")
-            terminal.error.print("Set the EDITOR environment variable or install an editor.")
+            cfg.create_config_file()
+        except ConfigError as exc:
+            terminal.error.print(f"[red]Error:[/red] {escape(str(exc))}")
             sys.exit(1)
-        except subprocess.CalledProcessError as e:
-            terminal.error.print(f"[red]Error opening editor:[/red] {escape(str(e))}")
-            sys.exit(1)
-        sys.exit(0)
-    if args.version:
-        console.print(__version__)
         sys.exit(0)
 
+    console.print(f"opening {cfg.config_file}")
+    editor = os.environ.get("EDITOR")
+    if not editor:
+        system = platform.system()
+        if system == "Linux":
+            fallback = "xdg-open"
+        elif system == "Darwin":
+            fallback = "open"
+        elif system == "Windows":
+            fallback = "notepad"
+        else:
+            fallback = None
+
+        if fallback and shutil.which(fallback):
+            editor = fallback
+        else:
+            terminal.error.print(
+                "[red]Error:[/red] No editor found. Set $EDITOR environment variable or install an editor."
+            )
+            sys.exit(1)
+    try:
+        subprocess.run(split_command(editor) + [cfg.config_file], check=True)
+    except FileNotFoundError:
+        terminal.error.print(f"[red]Error:[/red] Editor '{escape(editor)}' not found.")
+        terminal.error.print("Set the EDITOR environment variable or install an editor.")
+        sys.exit(1)
+    except subprocess.CalledProcessError as e:
+        terminal.error.print(f"[red]Error opening editor:[/red] {escape(str(e))}")
+        sys.exit(1)
+    sys.exit(0)
+
+
+def _validate_options(args: argparse.Namespace, cfg: SearxngrConfig) -> None:
     if not args.searxng_url:
         terminal.error.print(
             "[red]Error:[/red] No SearXNG instance URL set. Use --searxng-url or run `searxngr --config`"
@@ -419,17 +403,20 @@ def main() -> None:
             "URL must start with http:// or https:// followed by a hostname."
         )
         sys.exit(1)
+
     if args.unsafe:
         args.safe_search = "none"
     if args.safe_search and not is_valid_safe_search(args.safe_search):
         terminal.error.print("[red]Error:[/red] Invalid safe search option. Use 'none', 'moderate', or 'strict'")
         sys.exit(1)
+
     if args.time_range:
         normalized_time_range, time_range_error = resolve_time_range(args.time_range)
         if time_range_error is not None:
             terminal.error.print(f"[red]Error:[/red] {escape(time_range_error)}")
             sys.exit(1)
         args.time_range = normalized_time_range
+
     shortcut_categories = [
         ("--files", args.files, "files"),
         ("--music", args.music, "music"),
@@ -448,9 +435,12 @@ def main() -> None:
         for category in args.categories or []:
             if not cfg.validate_category(category):
                 sys.exit(1)
+
     if args.first:
         args.num = 1
 
+
+def _warn_on_handler_issues(args: argparse.Namespace) -> None:
     if args.url_handler and not validate_url_handler(args.url_handler):
         terminal.error.print(
             f"[yellow]Warning:[/yellow] The url-handler command '{escape(args.url_handler)}' is not found or not executable."
@@ -469,6 +459,8 @@ def main() -> None:
             f"[dim]Default commands for your platform: {URL_HANDLER.get(platform.system(), 'unknown')}[/dim]"
         )
 
+
+def _warn_on_credential_issues(args: argparse.Namespace, cfg: SearxngrConfig) -> None:
     if bool(cfg.searxng_username) != bool(cfg.searxng_password):
         terminal.error.print(
             "[yellow]Warning:[/yellow] Basic auth needs both searxng_username and searxng_password; "
@@ -482,64 +474,52 @@ def main() -> None:
                 "Use https unless the instance is on a trusted network."
             )
 
-    searxng = SearXNGClient(
-        url=args.searxng_url,
-        username=cfg.searxng_username,
-        password=cfg.searxng_password,
-        verify_ssl=not args.no_verify_ssl,
-        no_user_agent=args.noua,
-        timeout=args.timeout,
-        retries=args.retries,
-    )
-    atexit.register(searxng.close)
 
-    if args.list_engines:
-        try:
-            engines = searxng.engines()
-        except SearXNGError as e:
-            terminal.error.print(f"[red]Error:[/red] {escape(str(e))}")
-            sys.exit(1)
+def _print_engines_table(searxng: SearXNGClient) -> None:
+    try:
+        engines = searxng.engines()
+    except SearXNGError as e:
+        terminal.error.print(f"[red]Error:[/red] {escape(str(e))}")
+        sys.exit(1)
 
-        table = Table()
-        table.add_column("Engine", style="cyan", no_wrap=True)
-        table.add_column("URL")
-        table.add_column("!bang", style="green", no_wrap=True)
-        table.add_column("Categories")
-        table.add_column("Reliability", justify="right")
+    table = Table()
+    table.add_column("Engine", style="cyan", no_wrap=True)
+    table.add_column("URL")
+    table.add_column("!bang", style="green", no_wrap=True)
+    table.add_column("Categories")
+    table.add_column("Reliability", justify="right")
 
-        for engine in engines:
-            reliability = format_reliability(engine["reliability"])
-            errors = f" [red]({escape(clean_text(engine['errors']))})[/red]" if engine["errors"] else ""
+    for engine in engines:
+        reliability = format_reliability(engine["reliability"])
+        errors = f" [red]({escape(clean_text(engine['errors']))})[/red]" if engine["errors"] else ""
 
-            table.add_row(
-                escape(clean_text(engine["name"])) + errors,
-                escape(clean_text(engine["url"])),
-                escape(clean_text(" ".join(engine["bangs"]))),
-                escape(clean_text(" ".join(engine["categories"]))),
-                reliability,
-            )
-        console.print(table)
-        sys.exit(0)
-    if args.list_categories:
-        try:
-            categories = searxng.categories()
-        except SearXNGError as e:
-            terminal.error.print(f"[red]Error:[/red] {escape(str(e))}")
-            sys.exit(1)
-        table = Table(leading=True)
-        table.add_column("Category", style="cyan", no_wrap=True)
-        table.add_column("Engines")
-        for category in categories.keys():
-            c = list(categories[category])
-            c.sort()
-            table.add_row(escape(clean_text(category)), escape(clean_text(",".join(c))))
-        console.print(table)
-        sys.exit(0)
+        table.add_row(
+            escape(clean_text(engine["name"])) + errors,
+            escape(clean_text(engine["url"])),
+            escape(clean_text(" ".join(engine["bangs"]))),
+            escape(clean_text(" ".join(engine["categories"]))),
+            reliability,
+        )
+    console.print(table)
 
-    if query == "":
-        parser.print_usage(sys.stderr)
-        sys.exit(2)
 
+def _print_categories_table(searxng: SearXNGClient) -> None:
+    try:
+        categories = searxng.categories()
+    except SearXNGError as e:
+        terminal.error.print(f"[red]Error:[/red] {escape(str(e))}")
+        sys.exit(1)
+    table = Table(leading=True)
+    table.add_column("Category", style="cyan", no_wrap=True)
+    table.add_column("Engines")
+    for category in categories.keys():
+        c = list(categories[category])
+        c.sort()
+        table.add_row(escape(clean_text(category)), escape(clean_text(",".join(c))))
+    console.print(table)
+
+
+def _search_loop(args: argparse.Namespace, query: str, searxng: SearXNGClient) -> None:
     session = SearchSession(query=query, page_size=args.num)
 
     while True:
@@ -585,6 +565,60 @@ def main() -> None:
             sys.exit(0)
 
         interactive_loop(args, session, searxng)
+
+
+def main() -> None:
+    pre_args = parse_pre_args()
+    if pre_args.version and not pre_args.config:
+        console.print(__version__)
+        sys.exit(0)
+
+    cfg = SearxngrConfig()
+    parser = create_parser(cfg)
+    args = parser.parse_args()
+
+    query = _resolve_query(args)
+    terminal.configure(history=[query], no_color=args.nocolor, debug=args.debug)
+    if terminal.debug:
+        terminal.error.print(f"Config: {args}")
+
+    if getattr(cfg, "load_error", None) and not args.config and not pre_args.version:
+        terminal.error.print(f"[red]Error:[/red] {escape(cfg.load_error or '')}")
+        sys.exit(1)
+
+    if args.config:
+        _handle_config_command(cfg)
+    if args.version:
+        console.print(__version__)
+        sys.exit(0)
+
+    _validate_options(args, cfg)
+    _warn_on_handler_issues(args)
+    _warn_on_credential_issues(args, cfg)
+
+    searxng = SearXNGClient(
+        url=args.searxng_url,
+        username=cfg.searxng_username,
+        password=cfg.searxng_password,
+        verify_ssl=not args.no_verify_ssl,
+        no_user_agent=args.noua,
+        timeout=args.timeout,
+        retries=args.retries,
+    )
+    atexit.register(searxng.close)
+
+    if args.list_engines:
+        _print_engines_table(searxng)
+        sys.exit(0)
+    if args.list_categories:
+        _print_categories_table(searxng)
+        sys.exit(0)
+
+    if query == "":
+        parser.print_usage(sys.stderr)
+        sys.exit(2)
+
+    _search_loop(args, query, searxng)
 
 
 if __name__ == "__main__":
