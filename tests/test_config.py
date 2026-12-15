@@ -192,6 +192,15 @@ def test_missing_section_does_not_launch_setup(tmp_path, monkeypatch):
     assert config_file.read_text(encoding="utf-8") == original
 
 
+def test_docker_config_file_loads():
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "docker/config/searxngr/config.ini"
+    config = SearxngrConfig(config_file=str(path), skip_config_creation=True)
+    assert config.load_error is None
+    assert config.searxng_url == "http://searxng:8080/"
+
+
 def test_invalid_config_domains_fall_back_to_defaults(tmp_path, capsys):
     config_dir = tmp_path / "searxngr"
     config_dir.mkdir()
