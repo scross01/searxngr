@@ -558,3 +558,11 @@ def test_insecure_config_permissions_without_credentials_are_silent(tmp_path, ca
     SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
 
     assert "chmod 600" not in capsys.readouterr().err
+
+
+def test_empty_url_handler_falls_back_to_platform_default(tmp_path, monkeypatch):
+    monkeypatch.setattr("searxngr.config.platform.system", lambda: "Darwin")
+    config_file = tmp_path / "config.ini"
+    config_file.write_text("[searxngr]\nurl_handler =\n", encoding="utf-8")
+    config = SearxngrConfig(config_file=str(config_file), skip_config_creation=True)
+    assert config.url_handler == "open"

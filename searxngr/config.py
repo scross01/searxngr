@@ -271,6 +271,8 @@ class SearxngrConfig:
         self.expand = self.get_config_bool(parser, "expand", EXPAND)
         self.language = self.get_config_str(parser, "language", None)
         self.url_handler = self.get_config_str(parser, "url_handler", URL_HANDLER.get(platform.system()))
+        if not self.url_handler:
+            self.url_handler = URL_HANDLER.get(platform.system(), "")
         self.secondary_url_handler = self.get_config_str(parser, "secondary_url_handler", SECONDARY_URL_HANDLER)
         self.debug = self.get_config_bool(parser, "debug", False)
         self.http_method = self.get_config_str(parser, "http_method", HTTP_METHOD)

@@ -10,6 +10,11 @@ def open_url(url: str, url_handler: str) -> bool:
     if not validate_result_url(url):
         terminal.error.print(f"[red]Error:[/red] Refusing to open non-http(s) URL: {escape(str(url))}")
         return False
+    if not url_handler or not url_handler.strip():
+        terminal.error.print(
+            "[red]Error:[/red] No URL handler configured. Set url_handler in config.ini or --url-handler."
+        )
+        return False
     try:
         command = split_command(url_handler)
         command.append(url)

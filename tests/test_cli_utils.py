@@ -75,3 +75,10 @@ class TestOpenUrl:
         result = open_url("https://example.com", '"/opt/my browser/opener"')
         assert result is True
         assert mock_run.call_args.args[0] == ["/opt/my browser/opener", "https://example.com"]
+
+    @patch("searxngr.urls.subprocess.run")
+    @patch("searxngr.urls.terminal.error")
+    def test_open_url_rejects_empty_handler(self, mock_error, mock_run):
+        assert open_url("https://example.com", "") is False
+        assert open_url("https://example.com", None) is False
+        mock_run.assert_not_called()
