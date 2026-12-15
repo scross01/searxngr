@@ -153,7 +153,7 @@ class SearXNGClient:
         return self._request("post", path, headers, data=data)
 
     def _fetch_preferences(self) -> str:
-        headers = {"Accept": "application/html"}
+        headers = {"Accept": "text/html"}
         response = self.get(PREFERENCES_URL_PATH, headers)
         data = response.text
         return data

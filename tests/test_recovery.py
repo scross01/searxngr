@@ -39,6 +39,8 @@ def client_factory():
                 raise response
             if isinstance(response, int):
                 return httpx.Response(response)
+            if isinstance(response, httpx.Response):
+                return response
             return httpx.Response(200, json=response)
 
         client = SearXNGClient("https://searxng.example.com", **options)
@@ -291,3 +293,62 @@ def test_categories_normalizes_bang_tokens():
     assert "general" in categories
     assert "social+media" in categories
     assert "!general" not in categories
+
+
+PREFERENCES_HTML = """
+<table>
+  <tr class="pref-group"><th colspan="2">General</th></tr>
+  <tr>
+    <th class="name"><label>zeta</label></th>
+    <td class="shortcut"><span class="bang">!z</span></td>
+    <td><span>100</span>
+      <div class="engine-tooltip">
+        <a href="https://zeta.example">https://zeta.example</a>
+        <p>!bang for its categories !general !news</p>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <th class="name"><label>alpha</label></th>
+    <td class="shortcut"><span class="bang">!a</span></td>
+    <td><span>50</span>
+      <div class="engine-tooltip">
+        <a href="https://alpha.example">https://alpha.example</a>
+        <p>!bang for its categories !general</p>
+        <p>timeout error</p>
+      </div>
+    </td>
+  </tr>
+</table>
+"""
+
+
+def test_engines_fetches_and_parses_preferences(client_factory):
+    client, requests = client_factory([httpx.Response(200, text=PREFERENCES_HTML)])
+    engines = client.engines()
+
+    assert [engine["name"] for engine in engines] == ["alpha", "zeta"]
+    assert engines[0] == {
+        "name": "alpha",
+        "url": "https://alpha.example",
+        "bangs": ["!a"],
+        "categories": ["!general"],
+        "reliability": "50",
+        "errors": "timeout error",
+    }
+    assert requests[0].url.path == "/preferences"
+    assert requests[0].headers["Accept"] == "text/html"
+
+
+def test_categories_groups_engines_by_category(client_factory):
+    client, _ = client_factory([httpx.Response(200, text=PREFERENCES_HTML)])
+    categories = client.categories()
+
+    assert categories["general"] == {"alpha", "zeta"}
+    assert categories["news"] == {"zeta"}
+
+
+def test_preferences_http_failure_raises(client_factory):
+    client, _ = client_factory([httpx.Response(500)], retries=0)
+    with pytest.raises(SearXNGHTTPError):
+        client.engines()
