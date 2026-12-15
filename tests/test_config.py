@@ -583,3 +583,18 @@ def test_wizard_writes_to_relative_config_path_once(tmp_path, monkeypatch):
     assert exc_info.value.code == 0
     assert (tmp_path / ".config" / "searxngr" / "config.ini").exists()
     assert not (tmp_path / ".config" / "searxngr" / ".config").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+def test_writable_config_permissions_warn_without_credentials(tmp_path, capsys):
+    config_dir = tmp_path / "searxngr"
+    config_dir.mkdir()
+    config_file = config_dir / "config.ini"
+    config_file.write_text("[searxngr]\nsearxng_url = http://x\n", encoding="utf-8")
+    config_file.chmod(0o666)
+
+    SearxngrConfig(config_path=str(config_dir), skip_config_creation=True)
+
+    err = capsys.readouterr().err
+    assert "writable by group/others" in err
+    assert "chmod 600" in err

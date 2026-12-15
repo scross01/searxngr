@@ -227,17 +227,22 @@ class SearxngrConfig:
         return True
 
     def _warn_on_insecure_config_permissions(self, parser: configparser.ConfigParser) -> None:
-        """Warn when a config file holding credentials is group/other-accessible."""
-        if "searxngr" not in parser:
-            return
-        section = parser["searxngr"]
-        if not (section.get("searxng_username") or section.get("searxng_password")):
-            return
+        """Warn when the config file is writable by others or leaks credentials."""
         try:
             mode = os.stat(self.config_file).st_mode
         except OSError:
             return
-        if mode & (stat.S_IWGRP | stat.S_IRGRP | stat.S_IWOTH | stat.S_IROTH):
+        if mode & (stat.S_IWGRP | stat.S_IWOTH):
+            terminal.error.print(
+                "[yellow]Warning:[/yellow] Config file is writable by group/others: "
+                f"{self.config_file}. Another user could change your URL handler or credentials. "
+                f"Consider: chmod 600 {self.config_file}"
+            )
+            return
+        has_credentials = "searxngr" in parser and bool(
+            parser["searxngr"].get("searxng_username") or parser["searxngr"].get("searxng_password")
+        )
+        if has_credentials and mode & (stat.S_IRGRP | stat.S_IROTH):
             terminal.error.print(
                 "[yellow]Warning:[/yellow] Config file is readable by group/others: "
                 f"{self.config_file}. Consider: chmod 600 {self.config_file}"
