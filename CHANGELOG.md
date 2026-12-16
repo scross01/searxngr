@@ -2,65 +2,37 @@
 
 ## 0.10.0
 
-- Basic-auth credentials can be supplied with the `SEARXNG_USERNAME` and
-  `SEARXNG_PASSWORD` environment variables, which take precedence over
-  `config.ini`; a credential-holding config file that is readable by
-  group/others now triggers a `chmod 600` warning. Partial credential pairs and
-  credentials sent over plain `http://` to a non-loopback host also warn.
-- searxngr now requires Python 3.11.5 or newer; Python 3.10 reached end of life
-  in October 2026. uv-managed installs are unaffected.
-- Updated locked runtime and development dependencies.
-- Fixed interactive pagination skipping a server page after local results were
-  exhausted; `--num 0` now displays the returned server-default page instead of
-  an empty result slice.
-- Shared terminal state now keeps debug toggles live across the CLI, interactive
-  prompt, and formatter; URL/config/startup diagnostics route to stderr, and
-  `--nocolor` applies to both result and error output.
-- Negative result/content counts and non-finite/non-positive timeouts are
-  rejected; time-range aliases use one shared normalization path.
-- Invalid `config.ini` domain values fall back to defaults with stderr warnings,
-  and passive config loading no longer launches the setup wizard when an
-  existing file is missing the `[searxngr]` section.
-- Result rendering no longer mutates stored engine lists, remote markup is
-  rendered literally, URL-expansion redraws keep the selected content limit,
-  narrow/optional fields are guarded, and clipboard backend failures are
-  reported without ending the interactive session.
-- Search and setup-probe HTTP clients have explicit close/context-manager
-  lifecycle handling; the CLI registers process-exit cleanup without changing
-  retry, request-count, or interactive session behavior.
-- Remote-controlled strings in engine diagnostics, `/preferences` tables, the
-  interactive JSON peek, rejected-URL messages, and exception text are now
-  escaped or printed literally, so a compromised instance cannot inject Rich
-  markup or terminal links; engine-validation fallback diagnostics now go to
-  stderr instead of stdout.
-- `config.ini` values are now read literally without ConfigParser interpolation,
-  preserving percent signs in URLs and passwords, and an explicit boolean
-  `false` is no longer replaced by a true default.
-- Pressing `n` at the final result boundary no longer renders a silently blank
-  page when the next server page is empty or all duplicates; the last visible
-  window is restored and an end-of-results diagnostic is shown.
-- Fixed the interactive result window skipping a server page after a failed
-  fetch; the window now moves only when a page arrives.
-- Terminal control sequences are stripped from remote engine/category table text
-  and engine diagnostics, and result URLs that are not http(s) strings or
-  contain control characters are refused before use or opening.
-- `--first` and `--lucky` exit nonzero when nothing was opened or there are no
-  results; a missing query prints usage to stderr and exits 2.
-- `--list-categories` prints tokens accepted by `-c`, conflicting category
-  shortcuts are rejected with one consistent message, and a shortcut takes
-  precedence over an invalid `-c` value.
-- URL-handler and `$EDITOR` commands are split with platform-aware quoting
-  (Windows paths with spaces work), a missing handler is reported instead of
-  executed, and a malformed handler no longer tracebacks.
-- Interactive copy coerces non-string remote payloads instead of ending the
-  session; multi-paragraph content is truncated by real word count and empty map
-  metadata is no longer rendered as `None`.
-- The configuration wizard fails gracefully without interactive input, writes to
-  the resolved config path, and unreadable config files are diagnosed
-  accurately; `--version` no longer loads the configuration.
-- Internal: `pytest.ini` now actually configures pytest; added a mypy gate, a
-  local coverage target (`make coverage`), wheel smoke tests in CI, and
-  platform-aware command splitting.
+- Python 3.11.5 or newer is now required (Python 3.10 reached end of life).
+- Basic-auth credentials can be set with the `SEARXNG_USERNAME` and
+  `SEARXNG_PASSWORD` environment variables, which override the config file;
+  you're warned when the config file holding credentials is readable by
+  others or when credentials would be sent over plain HTTP.
+- Fixed paging sometimes skipping a page when local results ran out; `--num 0`
+  now shows the server's default page instead of an empty list.
+- `n` at the last page no longer shows a blank screen, and paging no longer
+  jumps ahead when a fetch fails.
+- `--nocolor` now applies to error output too, and debug toggles stay in sync
+  across modes.
+- Invalid result counts and timeouts are rejected cleanly, and time-range
+  shortcuts behave consistently.
+- Bad config values fall back to sensible defaults with a warning, and the
+  setup wizard no longer auto-launches on a broken existing config.
+- Output from the search instance is escaped and cleaned so a compromised
+  server can't inject fake formatting, links, or terminal controls; unsafe
+  result URLs are refused.
+- `--first` and `--lucky` exit with an error when there's nothing to open, and
+  a missing query now shows usage before exiting.
+- `--list-categories` output works directly with `-c`, and conflicting category
+  shortcuts are rejected clearly.
+- Custom URL handlers and `$EDITOR` handle paths with spaces; a missing or
+  malformed handler gives a clear error instead of a crash.
+- Copying results is more reliable, long content truncates by actual words, and
+  empty metadata no longer displays as `None`.
+- The setup wizard handles missing input gracefully, unreadable config files
+  are explained clearly, and `--version` no longer needs to load your config.
+- Config values containing `%` (for example in URLs or passwords) are preserved
+  as-is, and an explicit `false` stays false.
+- Updated bundled dependencies; internal test and build checks tightened.
 
 ## 0.9.1
 

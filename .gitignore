@@ -8,14 +8,20 @@ wheels/
 .coverage
 .coverage.*
 htmlcov/
+.*_cache/
 
 # Virtual environments
 .venv
 
 # Editor / agent state and scratch output
 *.swp
+.commandcode/
+.crush/
 .freebuff/
 .hermes/
+.local/
+.roo/
+.vscode/
 .keeenv
 skills-lock.json
 telemetry-id

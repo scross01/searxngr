@@ -11,7 +11,7 @@ interface tool for performing web searches using SearXNG instances.
 1. [Data Flow](#data-flow)
 1. [Configuration Architecture](#configuration-architecture)
 1. [Search Categories](#search-categories)
-1. [Fork Heritage and Active Fork Tracking](#fork-heritage-and-active-fork-tracking)
+1. [Fork Heritage](#fork-heritage)
 1. [External Dependencies](#external-dependencies)
 1. [Error Handling](#error-handling)
 1. [Interactive Features](#interactive-features)
@@ -36,9 +36,17 @@ presentation, business logic, and data access layers.
 
 ### 1. CLI Entry Point (`searxngr/cli.py`)
 
-The central orchestrator that coordinates all application functionality:
+`main()` is a thin orchestrator: it parses arguments, loads config, then hands
+off to focused helpers:
 
-- **`main()`**: Primary entry point handling argument parsing and execution flow
+- `_handle_config_command` — the `--config` create/edit flow (wizard or editor)
+- `_validate_options`, `_warn_on_handler_issues`, `_warn_on_credential_issues`
+  — flag and credential checks before searching
+- `_print_engines_table`, `_print_categories_table` — `--list-*` output
+- `_search_loop` — owns the fetch/retry cycle and result display, handing off
+  to the interactive loop when stdin/stdout are terminals
+
+Exit codes are decided in `cli.py`; `SearxngrConfig` never exits the process.
 
 ### 2. HTTP Client (`searxngr/client.py`)
 
@@ -85,6 +93,9 @@ Handles all configuration aspects:
   stderr
 - Passive loading reports missing/malformed configuration as load errors instead
   of launching setup; `--config` remains the explicit create/edit path
+- The wizard raises `ConfigError` on failure (no interactive input, invalid URL,
+  unwritable file); `cli.main` catches it, prints the diagnostic, and sets the
+  exit code
 
 ### 4. Engine Handling (`searxngr/engines.py`)
 
@@ -131,6 +142,9 @@ Manages interactive console session:
 
 - `interactive_loop()`: Handles interactive command processing for a
   `SearchSession`
+- Commands dispatch through lookup tables (`_EXACT_COMMANDS`,
+  `_ARGUMENT_COMMANDS`, `_EXIT_COMMANDS`) via `_dispatch()`; each handler is a
+  standalone function taking a `_PromptState` (args + session + client)
 - Navigation commands (n, p, f for next/previous/first page)
 - Result opening (index to open, c to copy URL, o for secondary handler)
 - Dynamic configuration (e for engines, t for time range, F for safe search)
@@ -239,7 +253,7 @@ graph TB
 ```mermaid
 sequenceDiagram
     participant User
-    participant CLI as main()
+    participant CLI as cli.main()
     participant Config as SearxngrConfig
     participant Client as SearXNGClient
     participant SearXNG as SearXNG Instance
@@ -369,60 +383,18 @@ graph LR
 1. **Terminal Formatting**: Dynamic width adjustment using
    `os.get_terminal_size()`
 
-## Fork Heritage and Active Fork Tracking
+## Fork Heritage
 
-searxngr's 0.9.0 release incorporates the reliability work of
-[wawow830](https://github.com/wawow830/searxngr)'s fork, merged locally from
-per-fork-commit cherry-picks (original authorship preserved in git history;
-credit recorded in the CHANGELOG 0.9.0 entry). This section tracks what was
-brought across and what was deliberately not.
+searxngr's 0.9.0 reliability work (bounded retries, diagnostic-stream
+discipline, pagination hardening, partial-result preservation, non-interactive
+safety) was merged from [wawow830](https://github.com/wawow830/searxngr)'s
+fork as per-fork-commit cherry-picks, preserving original authorship in git
+history; credit is recorded in the CHANGELOG 0.9.0 entry.
 
-### Initial hardening brought across from wawow830
-
-- **Bounded retries with backoff** — `--retries` flag and `retries` config key
-  (default 2, max 5), retrying only transport failures, timeouts, and HTTP
-  500/502/503/504; 0.25 s initial backoff capped at 2 s.
-- **Diagnostic stream discipline** — search diagnostics and warnings belong on
-  stderr; stdout carries results only (just JSON in `--json` mode). Remote
-  strings interpolated into styled output are escaped with `rich.markup.escape`
-  (or printed with markup disabled) so instance data cannot inject markup or
-  terminal links.
-- **Pagination hardening** — text pagination deduplicates URLs, stops on
-  repeated pages, and fetches at most ten pages per display cycle. Navigation
-  state is owned by `SearchSession`, so resuming after an exhausted local page
-  fetches the current server cursor instead of skipping a page. If that fetch
-  returns no new results, the session marks results exhausted, restores the last
-  visible fixed-size window (or keeps the final zero-count span), and the
-  CLI/interactive layers report “End of results” without another fetch. `-n 0`
-  displays one server-default response and tracks its span for back/first
-  navigation. `--json` always returns exactly one server page (`-n` controls
-  text display only).
-- **Partial-result preservation** — a failed engine contributes an error
-  diagnostic while results from healthy engines are still shown; a successful
-  zero-match search returns `[]`, a failure without results exits nonzero.
-- **Non-interactive safety** — interactive prompting is disabled when stdin or
-  stdout is not a terminal (pipes and file redirects); `--np` forces it off.
-
-### Deliberately not ported
-
-- **`--fallback-engines`** — wawow830's backup-engine option was specifically
-  excluded from being ported back. It duplicated `--engines`, and hidden engine
-  substitution contradicts the tool's explicit-selection philosophy (maintainer
-  decision, 2026-09-23; the fork's `fallback_engines` config keys are silently
-  ignored).
-- **Watchdog / systemd recovery service** — the fork itself removed this
-  infrastructure in its final commit; no background monitors, automatic server
-  restarts, or hidden public-instance fallbacks exist, by design.
-
-### Fork tracking status
-
-- **[wawow830/searxngr](https://github.com/wawow830/searxngr)** — **Merged**:
-  reliability work incorporated in 0.9.0 (cherry-picks `f905838`, `9e9879e`,
-  `d14707e`); `--fallback-engines` excluded; re-check before future merges.
-- **n4s5ti/searxngr** — Nothing to merge: stale May 2026 snapshot, 0 commits
-  ahead.
-- **noahbenjamin1994/searxngr** — Nothing to merge: earlier work already in
-  upstream `main`.
+One fork feature was deliberately **not** ported: `--fallback-engines`
+duplicated `--engines`, and hidden engine substitution contradicts the tool's
+explicit-selection philosophy (maintainer decision, 2026-09-23; the fork's
+`fallback_engines` config keys are silently ignored).
 
 ## External Dependencies
 
@@ -476,19 +448,8 @@ graph TB
 
 ## Error Handling
 
-### Custom Exception Hierarchy
-
-The client uses a custom exception hierarchy for testable error handling:
-
-- **`SearXNGError`**: Base exception for all SearXNG-related errors
-- **`SearXNGConnectionError`**: Raised when connection to SearXNG instance fails
-- **`SearXNGTimeoutError`**: Raised when request times out
-- **`SearXNGHTTPError`**: Raised for HTTP error responses (4xx, 5xx)
-- **`SearXNGJSONError`**: Raised when JSON response cannot be decoded
-- **`SearXNGEngineError`**: Raised for search-engine failures
-
-Exceptions are caught in `cli.py` and displayed to the user with appropriate
-error messages.
+Client exceptions (see `client.py`) are caught in `cli.py` and reported to the
+user; configuration failures raise `ConfigError`, which `main` handles.
 
 ### HTTP Error Management
 
@@ -597,5 +558,4 @@ future enhancements while maintaining simplicity for end users.
 > **Note on reliability claims**: searxngr needs a reachable SearXNG server with
 > JSON output enabled and working search engines; it cannot guarantee results
 > during outages or upstream blocks. There are no background monitors, automatic
-> server restarts, or hidden public-instance fallbacks — see the fork-heritage
-> section above.
+> server restarts, or hidden public-instance fallbacks.

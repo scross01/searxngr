@@ -103,7 +103,7 @@ To set up configuration, run `searxngr --config`:
 
 ```shell
 $ searxngr --config
-creating initial configuration file /root/.config/searxngr/config.ini
+creating initial configuration file ~/.config/searxngr/config.ini
 Enter your SearXNG instance URL [https://searxng.example.com]: https://searxng.example.com
 Disable SSL verification (y/N)? y
 Connection successful.
