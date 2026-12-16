@@ -64,7 +64,8 @@ class SearchSession:
             self.start_at = start
 
         if self.pending_start is not None:
-            if new_results:
+            # Advance when cached results already cover the requested offset.
+            if new_results or self.pending_start < len(self.results):
                 self.start_at = self.pending_start
             self.pending_start = None
 

@@ -2,7 +2,12 @@
 # Not for production: the limiter is off and the secret key is a static
 # placeholder (fine for a throwaway local test server; regenerate for
 # anything long-lived).
-use_default_settings: true
+use_default_settings:
+  engines:
+    keep_only:
+      - hackernews
+      - openalex
+      - wikisource
 server:
   secret_key: "searxng"
   limiter: false
@@ -13,5 +18,12 @@ search:
     - html
     - json
 engines:
-  - name: radio browser
-    disabled: true
+  - name: hackernews
+    disabled: false
+    categories: [general, it]
+  - name: openalex
+    disabled: false
+    categories: [general, science]
+  - name: wikisource
+    disabled: false
+    categories: [general, wikimedia]

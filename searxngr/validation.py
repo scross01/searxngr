@@ -113,6 +113,7 @@ def validate_url_syntax(url: str) -> bool:
         return False
     try:
         parts = urlparse(url)
+        parts.port  # raises ValueError for malformed or out-of-range ports
     except ValueError:
         return False
     if parts.scheme not in ("http", "https") or not parts.netloc:

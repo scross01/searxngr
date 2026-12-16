@@ -32,6 +32,16 @@ class TestOpenUrl:
 
     @patch("searxngr.urls.subprocess.run")
     @patch("searxngr.urls.terminal.error")
+    def test_open_url_permission_error(self, mock_error, mock_run):
+        """A handler without execute permission must not escape as a traceback"""
+        mock_run.side_effect = PermissionError("Permission denied")
+        result = open_url("https://example.com", "/opt/opener")
+        assert result is False
+        mock_error.print.assert_called_once()
+        assert "Error opening URL" in mock_error.print.call_args[0][0]
+
+    @patch("searxngr.urls.subprocess.run")
+    @patch("searxngr.urls.terminal.error")
     def test_open_url_called_process_error(self, mock_error, mock_run):
         """Test open_url handles CalledProcessError"""
         mock_run.side_effect = subprocess.CalledProcessError(1, "cmd")

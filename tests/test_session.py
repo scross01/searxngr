@@ -36,6 +36,32 @@ def test_empty_or_duplicate_fetch_restores_positive_window():
         assert session.exhausted is False
 
 
+def test_empty_final_fetch_advances_to_cached_remainder():
+    """A partial final server page must stay reachable when the next fetch is empty."""
+    session = SearchSession(query="test", page_size=10, results=result_page("a", 12), pageno=2)
+
+    assert session.next_page() == "fetch"
+    assert session.add_page([]) == []
+
+    assert session.exhausted is True
+    assert session.start_at == 10
+    rendered = session.results[session.start_at : session.start_at + session.display_count]
+    assert rendered == result_page("a", 12)[10:]
+
+
+def test_duplicate_only_final_fetch_advances_to_cached_remainder():
+    """A duplicate-only response is as final as an empty one for pagination."""
+    session = SearchSession(query="test", page_size=10, results=result_page("a", 12), pageno=2)
+
+    assert session.next_page() == "fetch"
+    assert session.add_page(result_page("a", 10)) == []
+
+    assert session.exhausted is True
+    assert session.start_at == 10
+    rendered = session.results[session.start_at : session.start_at + session.display_count]
+    assert rendered == result_page("a", 12)[10:]
+
+
 def test_zero_count_empty_fetch_marks_exhaustion_without_advancing_span():
     session = SearchSession(query="test", page_size=0)
     session.add_page(result_page("a", 3))

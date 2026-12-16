@@ -109,6 +109,14 @@ def test_transport_failure_is_a_client_error():
             SearXNGClient("https://example.com").search("query")
 
 
+def test_invalid_url_is_a_client_error_without_retries():
+    with patch("searxngr.client.httpx.Client") as http:
+        http.return_value.get.side_effect = httpx.InvalidURL("Invalid port: 'bad'")
+        with pytest.raises(SearXNGError, match="Invalid SearXNG instance URL"):
+            SearXNGClient("http://localhost:bad").search("query")
+    assert http.return_value.get.call_count == 1
+
+
 def test_search_client_close_is_idempotent_and_context_managed():
     with patch("searxngr.client.httpx.Client") as http_client:
         mock_http = http_client.return_value

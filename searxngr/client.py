@@ -130,6 +130,8 @@ class SearXNGClient:
             except httpx.TransportError as exc:
                 error = SearXNGConnectionError(f"Request to {self.url} failed: {exc}")
                 cause = exc
+            except httpx.InvalidURL as exc:
+                raise SearXNGConnectionError(f"Invalid SearXNG instance URL: {exc}") from exc
             except httpx.RequestError as exc:
                 raise SearXNGConnectionError(str(exc)) from exc
 

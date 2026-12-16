@@ -109,6 +109,8 @@ class TestConstants:
             "//example.com",
             "/search",
             "",
+            "http://localhost:bad",
+            "http://localhost:99999",
         ],
     )
     def test_validate_url_syntax_rejects_invalid(self, url):

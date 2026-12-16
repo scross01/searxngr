@@ -109,6 +109,12 @@ def test_empty_html_returns_empty_list():
     assert extract_engines_from_preferences("") == []
 
 
+def test_extracts_engines_without_group_header():
+    """SearXNG omits pref-group rows when a category has only one group."""
+    html = PREFERENCES_HTML.replace('<tr class="pref-group"><th colspan="2">General</th></tr>', "")
+    assert [engine["name"] for engine in extract_engines_from_preferences(html)] == ["alpha", "Zeta"]
+
+
 def test_normalize_category():
     assert normalize_category("!general") == "general"
     assert normalize_category("!social_media") == "social+media"

@@ -1,5 +1,6 @@
 import io
 import os
+import re
 
 from rich.console import Console
 
@@ -43,7 +44,13 @@ def test_remote_markup_is_rendered_literally(capsys):
 def _render_expand(url, monkeypatch, width=40):
     """Render one expanded result through a forced-terminal console."""
     buffer = io.StringIO()
-    console = Console(file=buffer, width=width, force_terminal=True)
+    console = Console(
+        file=buffer,
+        width=width,
+        force_terminal=True,
+        no_color=False,
+        color_system="standard",
+    )
     monkeypatch.setattr(formatter, "console", console)
     monkeypatch.setattr(os, "get_terminal_size", lambda *args: os.terminal_size((width, 24)))
 
@@ -54,6 +61,15 @@ def _render_expand(url, monkeypatch, width=40):
         max_content_words=0,
     )
     return buffer.getvalue()
+
+
+URL_STYLE = "\x1b[4;94m"
+_STYLE_RESET = "\x1b[0m"
+
+
+def _styled_url_segments(output):
+    """Return the raw text rendered under the URL's own style, per wrapped segment."""
+    return re.findall(re.escape(URL_STYLE) + r"(.*?)" + re.escape(_STYLE_RESET), output, re.DOTALL)
 
 
 def test_expand_url_is_clickable_hyperlink(monkeypatch):
@@ -67,10 +83,9 @@ def test_expand_url_is_clickable_hyperlink(monkeypatch):
 
     output = _render_expand(url, monkeypatch)
 
-    assert "\x1b]8" in output
-    assert url in output
-    # Legacy link styling: bright blue + underline (Rich's default link look).
-    assert "\x1b[4;94m" in output
+    assert f";{url}\x1b\\" in output
+    segments = _styled_url_segments(output)
+    assert "".join(segments) == url
 
 
 def test_expand_markup_url_stays_literal(monkeypatch):
@@ -79,9 +94,10 @@ def test_expand_markup_url_stays_literal(monkeypatch):
 
     output = _render_expand(url, monkeypatch)
 
-    assert "[bold]x[/bold]y" in output
-    assert "\x1b[1m" not in output
-    assert "\x1b]8" in output
+    segments = _styled_url_segments(output)
+    assert "".join(segments) == url
+    assert all("\x1b" not in segment for segment in segments)
+    assert f";{url}\x1b\\" in output
 
 
 def test_narrow_terminal_and_optional_fields_do_not_crash(monkeypatch):

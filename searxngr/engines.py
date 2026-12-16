@@ -82,15 +82,7 @@ def extract_engines_from_preferences(html_content: str) -> list[dict[str, Any]]:
     soup = BeautifulSoup(html_content, "html.parser")
     engines = []
 
-    in_engine_group = False
     for row in soup.find_all("tr"):
-        if row.th and row.th.get("colspan") == "2":
-            in_engine_group = True
-            continue
-
-        if not in_engine_group:
-            continue
-
         if row.find("th", class_="name"):
             engine_entry = _extract_engine_info(row)
             if engine_entry:

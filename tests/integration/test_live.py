@@ -49,12 +49,7 @@ def run_searxngr(*args, stdin=subprocess.DEVNULL, input=None, timeout=READ_TIMEO
 
 
 def search_json(query, *extra, attempts=4):
-    """Search and return parsed JSON results.
-
-    Retries on empty/failing searches: public upstream engines get suspended
-    or CAPTCHA'd under load, which is a property of those engines, not of
-    searxngr. Restarting the searxng container clears suspensions.
-    """
+    """Search and return parsed JSON results, retrying transient failures."""
     last = None
     for attempt in range(attempts):
         result = run_searxngr("--json", "--timeout", "45", *extra, query)
@@ -74,7 +69,7 @@ def search_json(query, *extra, attempts=4):
 
 def successful_text_search(query, *extra, attempts=4):
     """Run a text-mode search until it succeeds; skip if upstream engines
-    stay unavailable (suspension is upstream flakiness, not a CLI defect)."""
+    stay unavailable."""
     for attempt in range(attempts):
         result = run_searxngr("--timeout", "45", *extra, query)
         if result.returncode == 0 and result.stdout.strip():
@@ -233,18 +228,18 @@ def test_fallback_engines_flag_is_gone(client):
 
 
 def test_engines_selection_reaches_server(client):
-    """Explicit engine choice: the request must carry engines=google (or the
-    instance must report google as unresponsive, not a client-side crash)."""
-    result = run_searxngr("--json", "--engines", "google", "--timeout", "45", "C++ & C#")
-    assert result.returncode in (0, 1), result.stderr
-    if result.returncode == 0:
-        assert isinstance(json.loads(result.stdout), list)
+    """Explicit engine choice: the request must carry engines=hackernews."""
+    result = run_searxngr("--json", "--engines", "hackernews", "--timeout", "45", "searxng")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert isinstance(data, list) and data
+    assert all(item.get("engine") == "hackernews" for item in data)
 
 
 def test_list_engines_lists_available_engines(client):
     result = run_searxngr("--list-engines")
     assert result.returncode == 0, result.stderr
-    assert "google" in result.stdout.lower()
+    assert "hackernews" in result.stdout.lower()
 
 
 # --- 004: startup validation -------------------------------------------------

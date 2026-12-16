@@ -29,6 +29,9 @@ def open_url(url: str, url_handler: str) -> bool:
     except ValueError:
         terminal.error.print(f"[red]Error:[/red] Invalid URL handler command: {escape(url_handler)}")
         return False
+    except OSError as e:
+        terminal.error.print(f"[red]Error opening URL:[/red] {escape(str(e))}")
+        return False
     except subprocess.CalledProcessError as e:
         terminal.error.print(f"[red]Error opening URL:[/red] {escape(str(e))}")
         return False

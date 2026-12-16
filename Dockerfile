@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends vim-tiny && rm 
 # One environment: the project venv that `uv sync` creates. Put it on PATH so
 # the console script, `python -m pytest`, and the integration profile all use
 # the same interpreter instead of mixing venv and system site-packages.
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml pytest.ini uv.lock ./
 RUN uv sync --no-install-project
 ENV PATH="/app/.venv/bin:$PATH" VIRTUAL_ENV="/app/.venv"
 
