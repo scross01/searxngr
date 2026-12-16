@@ -40,11 +40,11 @@ presentation, business logic, and data access layers.
 off to focused helpers:
 
 - `_handle_config_command` — the `--config` create/edit flow (wizard or editor)
-- `_validate_options`, `_warn_on_handler_issues`, `_warn_on_credential_issues`
-  — flag and credential checks before searching
+- `_validate_options`, `_warn_on_handler_issues`, `_warn_on_credential_issues` —
+  flag and credential checks before searching
 - `_print_engines_table`, `_print_categories_table` — `--list-*` output
-- `_search_loop` — owns the fetch/retry cycle and result display, handing off
-  to the interactive loop when stdin/stdout are terminals
+- `_search_loop` — owns the fetch/retry cycle and result display, handing off to
+  the interactive loop when stdin/stdout are terminals
 
 Exit codes are decided in `cli.py`; `SearxngrConfig` never exits the process.
 
@@ -387,9 +387,9 @@ graph LR
 
 searxngr's 0.9.0 reliability work (bounded retries, diagnostic-stream
 discipline, pagination hardening, partial-result preservation, non-interactive
-safety) was merged from [wawow830](https://github.com/wawow830/searxngr)'s
-fork as per-fork-commit cherry-picks, preserving original authorship in git
-history; credit is recorded in the CHANGELOG 0.9.0 entry.
+safety) was merged from [wawow830](https://github.com/wawow830/searxngr)'s fork
+as per-fork-commit cherry-picks, preserving original authorship in git history;
+credit is recorded in the CHANGELOG 0.9.0 entry.
 
 One fork feature was deliberately **not** ported: `--fallback-engines`
 duplicated `--engines`, and hidden engine substitution contradicts the tool's

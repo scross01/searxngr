@@ -5,8 +5,8 @@
 - Python 3.11.5 or newer is now required (Python 3.10 reached end of life).
 - Basic-auth credentials can be set with the `SEARXNG_USERNAME` and
   `SEARXNG_PASSWORD` environment variables, which override the config file;
-  you're warned when the config file holding credentials is readable by
-  others or when credentials would be sent over plain HTTP.
+  you're warned when the config file holding credentials is readable by others
+  or when credentials would be sent over plain HTTP.
 - Fixed paging sometimes skipping a page when local results ran out; `--num 0`
   now shows the server's default page instead of an empty list.
 - `n` at the last page no longer shows a blank screen, and paging no longer
@@ -15,21 +15,21 @@
   across modes.
 - Invalid result counts and timeouts are rejected cleanly, and time-range
   shortcuts behave consistently.
-- Bad config values fall back to sensible defaults with a warning, and the
-  setup wizard no longer auto-launches on a broken existing config.
-- Output from the search instance is escaped and cleaned so a compromised
-  server can't inject fake formatting, links, or terminal controls; unsafe
-  result URLs are refused.
-- `--first` and `--lucky` exit with an error when there's nothing to open, and
-  a missing query now shows usage before exiting.
+- Bad config values fall back to sensible defaults with a warning, and the setup
+  wizard no longer auto-launches on a broken existing config.
+- Output from the search instance is escaped and cleaned so a compromised server
+  can't inject fake formatting, links, or terminal controls; unsafe result URLs
+  are refused.
+- `--first` and `--lucky` exit with an error when there's nothing to open, and a
+  missing query now shows usage before exiting.
 - `--list-categories` output works directly with `-c`, and conflicting category
   shortcuts are rejected clearly.
 - Custom URL handlers and `$EDITOR` handle paths with spaces; a missing or
   malformed handler gives a clear error instead of a crash.
 - Copying results is more reliable, long content truncates by actual words, and
   empty metadata no longer displays as `None`.
-- The setup wizard handles missing input gracefully, unreadable config files
-  are explained clearly, and `--version` no longer needs to load your config.
+- The setup wizard handles missing input gracefully, unreadable config files are
+  explained clearly, and `--version` no longer needs to load your config.
 - Config values containing `%` (for example in URLs or passwords) are preserved
   as-is, and an explicit `false` stays false.
 - Updated bundled dependencies; internal test and build checks tightened.
