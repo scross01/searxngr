@@ -514,6 +514,11 @@ def test_partial_env_var_falls_back_per_field(tmp_path, monkeypatch):
     assert config.searxng_password == "file-pass"
 
 
+def _unwrap(text):
+    """Collapse Rich's terminal-width wrapping so assertions don't depend on width."""
+    return " ".join(text.split())
+
+
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
 def test_insecure_config_permissions_warn_when_credentials_present(tmp_path, capsys):
     config_dir = tmp_path / "searxngr"
@@ -524,7 +529,7 @@ def test_insecure_config_permissions_warn_when_credentials_present(tmp_path, cap
 
     SearxngrConfig(config_path=str(config_dir))
 
-    assert "chmod 600" in capsys.readouterr().err
+    assert "chmod 600" in _unwrap(capsys.readouterr().err)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
@@ -537,7 +542,7 @@ def test_secure_config_permissions_are_silent(tmp_path, capsys):
 
     SearxngrConfig(config_path=str(config_dir))
 
-    assert "chmod 600" not in capsys.readouterr().err
+    assert "chmod 600" not in _unwrap(capsys.readouterr().err)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
@@ -550,7 +555,7 @@ def test_insecure_config_permissions_without_credentials_are_silent(tmp_path, ca
 
     SearxngrConfig(config_path=str(config_dir))
 
-    assert "chmod 600" not in capsys.readouterr().err
+    assert "chmod 600" not in _unwrap(capsys.readouterr().err)
 
 
 def test_empty_url_handler_falls_back_to_platform_default(tmp_path, monkeypatch):
@@ -586,7 +591,7 @@ def test_writable_config_permissions_warn_without_credentials(tmp_path, capsys):
 
     SearxngrConfig(config_path=str(config_dir))
 
-    err = capsys.readouterr().err
+    err = _unwrap(capsys.readouterr().err)
     assert "writable by group/others" in err
     assert "chmod 600" in err
 
