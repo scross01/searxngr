@@ -220,8 +220,11 @@ def test_engine_failure_markup_payload_is_literal(client_factory, stderr_console
     # No OSC-8 hyperlink was created from the remote payload.
     assert "\x1b]8" not in rendered
     # The literal payload text is still visible as inert data.
-    assert "evil.example.com" in rendered
-    assert "suspended" in rendered
+    from rich.text import Text
+
+    assert Text.from_ansi(rendered).plain.rstrip("\n") == (
+        "Engine: [link=https://evil.example.com]evil[/link] [bold]suspended[/bold]"
+    )
     # The app-owned red wrapper still styles the error text.
     assert "\x1b[31m" in rendered
 
