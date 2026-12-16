@@ -34,10 +34,9 @@ brew tap scross01/tools
 brew install searxngr
 ```
 
-### PyPI (once published)
+### PyPI
 
-The package is not yet on PyPI; use Homebrew or the git install below until the
-first release. Once published, run the release without installing:
+Run the release without installing:
 
 ```shell
 uvx searxngr
