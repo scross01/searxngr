@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+- SOCKS proxies from the environment (for example `all_proxy=socks5://...`)
+  now work out of the box: the `httpx` dependency includes its `socks`
+  extra, so `socksio` is installed with searxngr.
+
 ## 0.10.0
 
 - Python 3.11.5 or newer is now required (Python 3.10 reached end of life).
