@@ -62,13 +62,11 @@ class TestSearXNGClient:
             client.close()
 
     def test_client_creation_with_socks_proxy_env(self, monkeypatch):
-        """A SOCKS proxy in the environment must not break client creation.
-
-        Regression test: httpx raises ImportError at client creation when a
-        SOCKS proxy is configured but the socksio package is missing.
-        """
+        """Client creation succeeds with a SOCKS proxy configured."""
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        monkeypatch.delenv("no_proxy", raising=False)
         monkeypatch.setenv("all_proxy", "socks5://127.0.0.1:1080")
-        monkeypatch.setenv("ALL_PROXY", "socks5://127.0.0.1:1080")
+
         client = SearXNGClient(url=BASE_URL)
         client.close()
 
