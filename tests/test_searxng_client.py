@@ -61,6 +61,15 @@ class TestSearXNGClient:
         finally:
             client.close()
 
+    def test_client_creation_with_socks_proxy_env(self, monkeypatch):
+        """Client creation succeeds with a SOCKS proxy configured."""
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        monkeypatch.delenv("no_proxy", raising=False)
+        monkeypatch.setenv("all_proxy", "socks5://127.0.0.1:1080")
+
+        client = SearXNGClient(url=BASE_URL)
+        client.close()
+
     def test_get_request(self, client_factory):
         """Test GET request functionality"""
         client, requests = client_factory([200])
