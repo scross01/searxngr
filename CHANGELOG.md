@@ -1,6 +1,6 @@
 # Change Log
 
-## Unreleased
+## 0.10.1
 
 - SOCKS proxies from the environment (for example `all_proxy=socks5://...`)
   now work out of the box: the `httpx` dependency includes its `socks`
